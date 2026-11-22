@@ -87,7 +87,7 @@ test('compact layout keeps the canvas and controls accessible', async ({ page })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('drawings cover all parts and export vector A4 PDFs', async ({ page }, testInfo) => {
+test('drawings cover all parts and export vector PDFs', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
@@ -96,7 +96,7 @@ test('drawings cover all parts and export vector A4 PDFs', async ({ page }, test
   await page.locator('[data-page="drawings"]').click();
   await expect(page.locator('#drawing-select option')).toHaveCount(11);
   await expect(page.locator('#drawing-select')).toHaveValue('center');
-  await expect(page.locator('#drawing-paper')).toContainText('both faces');
+  await expect(page.locator('#drawing-paper')).toContainText('(2:1)');
   await page.screenshot({ path: testInfo.outputPath('center-drawing.png') });
   const options = await page.locator('#drawing-select option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
   for (const id of options) {
@@ -124,8 +124,8 @@ test('drawings cover all parts and export vector A4 PDFs', async ({ page }, test
     const pdf = await PDFDocument.load(await readFile(path));
     expect(pdf.getPageCount()).toBe(button === '#drawing-set' ? 11 : 1);
     for (const sheet of pdf.getPages()) {
-      expect(sheet.getWidth()).toBeCloseTo(297 / 25.4 * 72, 1);
-      expect(sheet.getHeight()).toBeCloseTo(210 / 25.4 * 72, 1);
+      const size = [sheet.getWidth(), sheet.getHeight()].map(pt => Math.round(pt / 72 * 25.4)).join('×');
+      expect(size).toBe('420×297');
     }
   }
   await page.locator('[data-page="assembly"]').click();
@@ -135,7 +135,7 @@ test('drawings cover all parts and export vector A4 PDFs', async ({ page }, test
   await page.getByRole('button', { name: 'Apply dimensions' }).click();
   await page.locator('[data-part="door-left"]').click();
   await page.locator('[data-page="drawings"]').click();
-  await expect(page.locator('#drawing-paper')).toContainText('566.5');
+  await expect(page.locator('#drawing-paper')).toContainText('566,5');
   expect(errors).toEqual([]);
 });
 
@@ -146,7 +146,8 @@ async function expectReadableSheet(page: Page, id: string) {
     const rootMatrix = (svg as SVGSVGElement).getCTM()!.inverse();
     return [[box.x, box.y], [box.x + box.width, box.y + box.height]].some(([x, y]) => {
       const point = new DOMPoint(x, y).matrixTransform(matrix).matrixTransform(rootMatrix);
-      return point.x < 10 || point.x > 287 || point.y < 10 || point.y > 200;
+      const { width, height } = (svg as SVGSVGElement).viewBox.baseVal;
+      return point.x < 21 || point.x > width - 11 || point.y < 11 || point.y > height - 10;
     });
   }).map(text => text.textContent));
   expect(overflowingText, id).toEqual([]);
@@ -171,5 +172,18 @@ test('Catalan sheets keep their text readable', async ({ page }) => {
     await expectReadableSheet(page, id);
   }
   await page.locator('#drawing-select').selectOption('center');
-  await expect(page.locator('#drawing-paper')).toContainText('a les dues cares');
+  await expect(page.locator('#drawing-paper')).toContainText('(2:1)');
+});
+
+test('the whole sheet fits the drawing area at high page zoom', async ({ page }) => {
+  for (const viewport of [{ width: 1500, height: 1000 }, { width: 1200, height: 560 }, { width: 900, height: 480 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+    await page.locator('[data-page="drawings"]').click();
+    const [area, sheet] = await Promise.all(['.drawing-paper-area', '#drawing-paper svg'].map(s => page.locator(s).boundingBox()));
+    expect(sheet!.y, JSON.stringify(viewport)).toBeGreaterThanOrEqual(area!.y - 0.5);
+    expect(sheet!.y + sheet!.height, JSON.stringify(viewport)).toBeLessThanOrEqual(area!.y + area!.height + 0.5);
+    expect(sheet!.x + sheet!.width, JSON.stringify(viewport)).toBeLessThanOrEqual(area!.x + area!.width + 0.5);
+  }
 });

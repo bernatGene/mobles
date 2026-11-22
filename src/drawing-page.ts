@@ -50,12 +50,12 @@ export function createDrawingPage(container: HTMLElement, api: ManifoldToplevel,
     try {
       const { jsPDF } = await import('jspdf');
       const { svg2pdf } = await import('svg2pdf.js');
-      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3', compress: true });
       doc.setProperties({ title: m.pdf_title() });
       for (let i = 0; i < pages.length; i++) {
-        if (i) doc.addPage('a4', 'landscape');
+        if (i) doc.addPage('a3', 'landscape');
         staging.innerHTML = sheetSvg(pages[i], sheets.indexOf(pages[i]), sheets.length);
-        await svg2pdf(staging.querySelector('svg')!, doc, { x: 0, y: 0, width: 297, height: 210 });
+        await svg2pdf(staging.querySelector('svg')!, doc, { x: 0, y: 0, width: 420, height: 297 });
       }
       const url = URL.createObjectURL(doc.output('blob'));
       const link = document.createElement('a');

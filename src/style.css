@@ -93,11 +93,12 @@ dd { margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color:
 .drawing-sidebar ul { padding-left: 16px; }
 .drawing-select-label { display: block; margin: 0 0 8px; color: #a9bcab; }
 #drawing-select { width: 100%; background: #162019; border: 1px solid #53694f; border-radius: 4px; padding: 8px 5px; color: #dce2dd; font: inherit; }
-.drawing-paper-area { overflow: auto; padding: 28px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.drawing-paper-area { overflow: auto; padding: 28px; display: flex; align-items: safe center; justify-content: safe center; gap: 12px; container-type: size; }
 .drawing-nav { flex: none; width: 56px; height: 56px; padding: 0; display: grid; place-items: center; background: #c8d0c5; border-color: #b4beb1; color: #66776a; }
 .drawing-nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .drawing-nav:hover { background: #bcc6b9; border-color: #9eab9b; color: #3f5143; }
-#drawing-paper { flex: 1; min-width: 650px; max-width: 1500px; box-shadow: 0 5px 25px #24362620; }
+/* The whole sheet fits the area in both directions; beside it sit the two 56px nav buttons. */
+#drawing-paper { flex: none; width: max(320px, min(1500px, 100cqw - 140px, (100cqh - 4px) * 297 / 210)); box-shadow: 0 5px 25px #24362620; }
 #drawing-paper svg { display: block; width: 100%; height: auto; }
 .drawing-export-staging { position: fixed; top: 0; left: -20000px; width: 1188px; height: 840px; pointer-events: none; }
 #drawing-status { color: #d5deb8; overflow-wrap: anywhere; }
