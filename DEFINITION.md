@@ -28,7 +28,8 @@ Unless otherwise stated values are always mm. Currently they are placeholders.
 - Tg: groove depth = 3
 - R: rounding radius = 20
 - Hs: height skirting board = 90
-- Hl: height of legs = 190
+- Hl: height of the bottom board (underside) = 190
+- Hw: wall between the leg opening and the bottom board = 5
 - Dl: depth of legs = 40
 - Hd: drawer row height = 100
 - Oh: overhang = 10
@@ -56,9 +57,9 @@ Unless otherwise stated values are always mm. Currently they are placeholders.
 
 ### Cuts
 
-1. Leg opening: remove rectangle x=Dl…(D-Dl), y=0…Hl.
+1. Leg opening: remove rectangle x=Dl…(D-Dl), y=0…(Hl-Hw).
    - Round the two upper corners of the opening to radius R:
-     (Dl, Hl) and (D-Dl, Hl), in (x, y) coordinates.
+     (Dl, Hl-Hw) and (D-Dl, Hl-Hw), in (x, y) coordinates.
    - Rounding leaves material at these corners within the rectangle.
 
 2. Skirting notch: remove rectangle x=0…Ts, y=0…Hs.

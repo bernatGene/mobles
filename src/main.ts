@@ -23,8 +23,8 @@ const drawerControls = [
 ];
 let params = { ...defaults };
 try {
-  const saved = JSON.parse(localStorage.getItem('consola-entrada-params') ?? 'null');
-  if (saved && Object.keys(defaults).every(key => typeof saved[key] === 'number') && !validate(saved).length) params = saved;
+  const saved = { ...defaults, ...JSON.parse(localStorage.getItem('consola-entrada-params') ?? 'null') };
+  if (Object.keys(defaults).every(key => typeof saved[key] === 'number') && !validate(saved).length) params = saved;
 } catch { /* Storage is optional. */ }
 
 document.documentElement.lang = getLocale();
@@ -504,7 +504,7 @@ $('#params-file').onchange = async () => {
   if (!file) return;
   try {
     const json = JSON.parse(await file.text());
-    applyParams(Object.fromEntries(Object.keys(defaults).map(key => [key, json[key]])) as Params);
+    applyParams(Object.fromEntries(Object.keys(defaults).map(key => [key, json[key] ?? defaults[key as keyof Params]])) as Params);
   } catch { $('#errors').textContent = m.json_read_failed(); }
   input.value = '';
 };

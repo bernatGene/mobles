@@ -5,7 +5,7 @@ export type V3 = [number, number, number];
 export type V2 = [number, number];
 export const defaults = {
   H: 950, D: 300, L: 999, T1: 29, T2: 15, T3: 3, Ts: 20,
-  Tg: 3, R: 20, Hs: 90, Hl: 190, Dl: 40, Hd: 100, Oh: 10,
+  Tg: 3, R: 20, Hs: 90, Hl: 190, Hw: 5, Dl: 40, Hd: 100, Oh: 10,
   Dtol: 3, Rc: 13, Bc: 5,
 };
 export type Params = typeof defaults;
@@ -13,7 +13,7 @@ export const parameterLabels: Record<keyof Params, string> = {
   H: m.param_H(), D: m.param_D(), L: m.param_L(),
   T1: m.param_T1(), T2: m.param_T2(), T3: m.param_T3(),
   Ts: m.param_Ts(), Tg: m.param_Tg(), R: m.param_R(),
-  Hs: m.param_Hs(), Hl: m.param_Hl(), Dl: m.param_Dl(),
+  Hs: m.param_Hs(), Hl: m.param_Hl(), Hw: m.param_Hw(), Dl: m.param_Dl(),
   Hd: m.param_Hd(), Oh: m.param_Oh(), Dtol: m.param_Dtol(),
   Rc: m.param_Rc(), Bc: m.param_Bc(),
 };
@@ -56,7 +56,7 @@ export function validate(p: Params): string[] {
   if (2 * p.Tg >= p.T1 || p.Tg >= p.T2) errors.push(m.error_groove_material());
   if (2 * p.T3 >= p.Dl / 2) errors.push(m.error_back_groove());
   if (p.T2 > p.Hl || p.Hs > p.Hl || p.Ts >= p.Dl) errors.push(m.error_skirting());
-  if (p.R > p.Hl || 2 * p.R >= p.D - 2 * p.Dl) errors.push(m.error_leg_radius());
+  if (p.R > p.Hl - p.Hw || 2 * p.R >= p.D - 2 * p.Dl) errors.push(m.error_leg_radius());
   if (2 * p.R > Math.min(p.D + p.Oh, p.L + 2 * p.Oh)) errors.push(m.error_desk_radius());
   if (d.doorHeight <= 0 || d.drawerHeight <= 2 * p.T3) errors.push(m.error_height());
   if (d.Wdb <= 2 * p.T2 || d.Ddb <= p.T2) errors.push(m.error_drawer_space());
@@ -75,7 +75,7 @@ function arc(cx: number, cy: number, r: number, start: number, end: number): V2[
 export function makeParts(p: Params): Part[] {
   const errors = validate(p);
   if (errors.length) throw new Error(errors.join('\n'));
-  const { H, D, L, T1, T2, T3, Ts, Tg, R, Hs, Hl, Dl, Hd, Oh, Dtol, Rc, Bc } = p;
+  const { H, D, L, T1, T2, T3, Ts, Tg, R, Hs, Hl, Hw, Dl, Hd, Oh, Dtol, Rc, Bc } = p;
   const { Wdf, Wdb, Ddb, centerHeight: C, drawerHeight: h, doorHeight } = dimensions(p);
   const parts: Part[] = [];
   const a = (L - 3 * T1) / 2;
@@ -83,8 +83,8 @@ export function makeParts(p: Params): Part[] {
   const cut = (min: V3, max: V3, label: string, groove = false): Cut => ({ min, max, label, groove });
   const opening: V2[] = [
     [Dl, 0], [D - Dl, 0],
-    ...arc(D - Dl - R, Hl - R, R, 0, Math.PI / 2),
-    ...arc(Dl + R, Hl - R, R, Math.PI / 2, Math.PI),
+    ...arc(D - Dl - R, Hl - Hw - R, R, 0, Math.PI / 2),
+    ...arc(Dl + R, Hl - Hw - R, R, Math.PI / 2, Math.PI),
   ];
 
   for (const right of [false, true]) {
