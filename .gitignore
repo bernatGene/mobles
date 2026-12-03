@@ -4,3 +4,4 @@ test-results/
 playwright-report/
 .dev-server.log
 .DS_Store
+example-drawings/

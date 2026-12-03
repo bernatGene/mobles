@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3DM viewer</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #171c20; color: #dde3e8; font: 13px system-ui, sans-serif; }
+      #view { position: fixed; inset: 0; }
+      #panel { position: fixed; top: 8px; left: 8px; max-height: calc(100% - 16px); overflow: auto; background: #20272dcc; padding: 8px 10px; border-radius: 6px; }
+      #panel label { display: block; white-space: nowrap; }
+      #status { opacity: .7; margin-top: 6px; }
+      #drop { position: fixed; inset: 0; display: none; place-items: center; background: #000a; font-size: 20px; }
+      body.dragging #drop { display: grid; }
+      .sw { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 2px; }
+    </style>
+  </head>
+  <body>
+    <div id="view"></div>
+    <div id="panel">
+      <input type="file" id="file" accept=".3dm" />
+      <div><label><input type="checkbox" id="edges" checked /> edges</label></div>
+      <div id="layers"></div>
+      <div id="status"></div>
+    </div>
+    <div id="drop">drop .3dm</div>
+    <script type="module" src="/src/viewer-3dm.ts"></script>
+  </body>
+</html>
