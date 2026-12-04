@@ -30,7 +30,7 @@ function sheetSvg(sheet: StockSheet, index: number, total: number) {
     p.flat.pocketDepths.forEach(d => { used.add('pocket'); pocketDepths.add(fmt(d)); });
     p.flat.holes.forEach(hole => used.add(hole.operation));
     return [
-      ...p.flat.pockets.map(loop => `<path d="${path(loop, at)}" ${stroke('pocket')}/>`),
+      ...p.flat.pockets.map(loop => `<path d="${path(loop, at)}" ${stroke('pocket')} fill="${operations.pocket.color}" fill-opacity="0.3"/>`),
       ...p.flat.outline.map(loop => `<path d="${path(loop, at)}" ${stroke('cut')}/>`),
       ...p.flat.holes.map(hole => { const [x, y] = at(hole.at); return `<circle cx="${n(x)}" cy="${n(H - y)}" r="${hole.diameter / 2}" ${stroke(hole.operation)}/>`; }),
       `<text x="${cx}" y="${cy}" font-size="${n(p.flat.labelSize)}" text-anchor="middle" dominant-baseline="central"${p.rotation ? ` transform="rotate(-90 ${cx} ${cy})"` : ''}>${xml(p.flat.label)}</text>`,
@@ -47,7 +47,10 @@ function sheetSvg(sheet: StockSheet, index: number, total: number) {
   };
   let x = 0;
   const legend = (Object.keys(operations) as Operation[]).filter(o => used.has(o)).map(o => {
-    const item = `<line x1="${x}" y1="${H + 70 - TEXT / 3}" x2="${x + 60}" y2="${H + 70 - TEXT / 3}" ${stroke(o)}/><text x="${x + 80}" y="${H + 70}" font-size="${TEXT}">${xml(names[o])}</text>`;
+    const swatch = o === 'pocket'
+      ? `<rect x="${x}" y="${H + 70 - TEXT * 0.7}" width="60" height="${TEXT * 0.7}" ${stroke(o)} fill="${operations.pocket.color}" fill-opacity="0.3"/>`
+      : `<line x1="${x}" y1="${H + 70 - TEXT / 3}" x2="${x + 60}" y2="${H + 70 - TEXT / 3}" ${stroke(o)}/>`;
+    const item = `${swatch}<text x="${x + 80}" y="${H + 70}" font-size="${TEXT}">${xml(names[o])}</text>`;
     x += 80 + names[o].length * TEXT * 0.56 + 70;
     return item;
   }).join('');
