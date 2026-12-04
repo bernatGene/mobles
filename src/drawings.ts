@@ -17,7 +17,7 @@ export type Sheet = {
   id: string; title: string; members: Part[]; mirrored: Part[]; material: Part['material']; thickness: number;
   width: number; height: number; outline: V2[][]; cuts: Rect[]; grooves: Groove[];
   faceHoles: FaceHole[]; edgeHoles: EdgeHole[]; holeList: HoleRow[]; holeHeader: string[]; holeRefs: Record<string, string>; holeColumns: number[];
-  scale: number; area: Area; table?: Table; slot?: Area; sectionsAt?: 'slot' | 'right' | 'below';
+  scale: number; area: Area; table?: Table; slot?: Area; sectionsAt?: 'slot' | 'right' | 'below'; mirrorBeside?: boolean;
 };
 // `anchors` are alternative points the leader may start from, best first; `sx` fixes the side, so radius leaders stay radial.
 type Note = { anchors: { at: V2; sx?: number }[]; dir: V2; text: string; inner?: boolean };
@@ -160,20 +160,21 @@ export function drawingSheets(api: ManifoldToplevel, parts: Part[]): Sheet[] {
       faceHoles: g.faceHoles, edgeHoles: g.edgeHoles, holeList: [], holeHeader: [], holeRefs: {}, holeColumns: [], scale: SCALES.at(-1)!, area: AREA,
     };
     holeList(sheet);
-    const copies = mirrored.length ? 2 : 1;
-    // The largest scale at which the views fit beside some placement of the hole table.
-    const fits = (s: number, { area, slot }: { area: Area; slot?: Area }, at: Sheet['sectionsAt']) => {
-      const { extents, sections, sectionsH, sectionsW, below } = layout({ ...sheet, scale: s, sectionsAt: at });
+    // The largest scale at which the views fit beside some placement of the hole table, with the mirror image
+    // under the view or beside it, whichever is larger.
+    const fits = (s: number, { area, slot }: { area: Area; slot?: Area }, at: Sheet['sectionsAt'], mirrorBeside: boolean) => {
+      const { extents, sections, sectionsH, sectionsW, below } = layout({ ...sheet, scale: s, sectionsAt: at, mirrorBeside });
+      const copies = mirrored.length && !mirrorBeside ? 2 : 1;
       const room = !sections.length || (at === 'slot' ? !!slot && sectionsW <= slot.w && Math.max(...sections.map(x => x.h)) <= slot.h
         : at === 'right' ? sectionsH <= area.h : sectionsW <= area.w);
       return room && g.width / s + extents.left + extents.right <= area.w
         && copies * g.height / s + (copies - 1) * MIRROR_GAP + extents.top + extents.bottom + below <= area.h;
     };
-    const placement = (s: number, o: { area: Area; slot?: Area }) => (['slot', 'right', 'below'] as const).find(at => fits(s, o, at));
-    const options = tablePlacements(sheet);
+    const options = tablePlacements(sheet).flatMap(o => (mirrored.length ? [false, true] : [false]).map(mirrorBeside => ({ ...o, mirrorBeside })));
+    const placement = (s: number, o: (typeof options)[number]) => (['slot', 'right', 'below'] as const).find(at => fits(s, o, at, o.mirrorBeside));
     const scale = SCALES.find(s => options.some(o => placement(s, o))) ?? SCALES.at(-1)!;
     const chosen = options.find(o => placement(scale, o)) ?? options[0];
-    Object.assign(sheet, { scale, area: chosen.area, table: chosen.table, slot: chosen.slot, sectionsAt: placement(scale, chosen) ?? 'right' });
+    Object.assign(sheet, { scale, area: chosen.area, table: chosen.table, slot: chosen.slot, mirrorBeside: chosen.mirrorBeside, sectionsAt: placement(scale, chosen) ?? 'right' });
     return sheet;
   });
   const titles = sheets.map(s => s.title);
@@ -473,21 +474,22 @@ function layout(sheet: Sheet) {
   const sectionsW = sections.reduce((sum, s) => sum + s.w, 0) + (sections.length - 1) * SECTION_GAP;
   const column = sections.length && sheet.sectionsAt === 'right' ? SECTION_GAP + Math.max(...sections.map(s => s.w)) : 0;
   const below = sections.length && sheet.sectionsAt === 'below' ? SECTION_GAP + Math.max(...sections.map(s => s.h)) + (sheet.mirrored.length ? 6 : 0) : 0;
+  const aside = sheet.mirrored.length && sheet.mirrorBeside ? MIRROR_GAP + sheet.width / sheet.scale + origin : 0;
   const extents = {
-    top: rowsExtent('top') + noteExtent('top') + strip('top'),
+    top: Math.max(rowsExtent('top') + noteExtent('top') + strip('top'), aside && CAP + 4),
     bottom: Math.max(rowsExtent('bottom'), origin) + noteExtent('bottom') + strip('bottom'),
-    left: Math.max(rowsExtent('left') + strip('left'), origin), right: beside + column,
+    left: Math.max(rowsExtent('left') + strip('left'), origin), right: beside + aside + column,
   };
-  return { rows, notes, local: localDims, extents, rowsExtent, noteExtent, strips, sections, sectionsH, sectionsW, below, beside };
+  return { rows, notes, local: localDims, extents, rowsExtent, noteExtent, strips, sections, sectionsH, sectionsW, below, beside, aside };
 }
 
 export function sheetSvg(sheet: Sheet, index: number, total: number): string {
   const { width: W, height: H, scale } = sheet;
-  const { rows, notes, local, extents, rowsExtent, noteExtent, strips, sections, sectionsH, sectionsW, below, beside } = layout(sheet);
+  const { rows, notes, local, extents, rowsExtent, noteExtent, strips, sections, sectionsH, sectionsW, below, beside, aside } = layout(sheet);
   const pieceW = W / scale, pieceH = H / scale;
   const { area, table } = sheet;
   const left = area.x + (area.w - pieceW - extents.left - extents.right) / 2 + extents.left;
-  const mirrorH = sheet.mirrored.length ? MIRROR_GAP + pieceH : 0;
+  const mirrorH = sheet.mirrored.length && !aside ? MIRROR_GAP + pieceH : 0;
   const top = area.y + (area.h - pieceH - mirrorH - extents.top - extents.bottom - below) / 2 + extents.top;
   const X = (u: number) => left + u / scale;
   const Y = (v: number) => top + pieceH - v / scale;
@@ -592,6 +594,12 @@ export function sheetSvg(sheet: Sheet, index: number, total: number): string {
     // The mirror image keeps the hole table valid with x measured leftwards from its lower-right corner.
     if (hasHoles) origin(X(W), mirrorY(0));
     text(X(0), mirrorTop - 2.5, m.mirrored_view(), TEXT, 'start');
+  }
+  if (aside) {
+    const mirrorX = (u: number) => X(W) + beside + MIRROR_GAP + (W - u) / scale;
+    piece(mirrorX, Y);
+    if (hasHoles) origin(mirrorX(0), Y(0), [1, 1]);
+    text(mirrorX(W), Y(H) - 2.5, m.mirrored_view(), TEXT, 'start');
   }
 
   for (const { edge, side, holes } of strips) {
@@ -724,7 +732,7 @@ export function sheetSvg(sheet: Sheet, index: number, total: number): string {
   const tallest = Math.max(0, ...sections.map(s => s.h));
   let [sectionX, sectionY] = sheet.sectionsAt === 'slot' ? [sheet.slot!.x, sheet.slot!.y + (sheet.slot!.h - tallest) / 2]
     : sheet.sectionsAt === 'below' ? [Math.min(Math.max(X(W / 2) - sectionsW / 2, area.x), area.x + area.w - sectionsW), Y(0) + extents.bottom + mirrorH + below - tallest]
-    : [X(W) + beside + SECTION_GAP, Math.min(Math.max((Y(H) + Y(0)) / 2 - sectionsH / 2, area.y), area.y + area.h - sectionsH)];
+    : [X(W) + beside + aside + SECTION_GAP, Math.min(Math.max((Y(H) + Y(0)) / 2 - sectionsH / 2, area.y), area.y + area.h - sectionsH)];
   for (const { ref, grooves, alongU, low, c0, c1, length, depth, face, span, e, pad, w, h } of sections) {
     const T = sheet.thickness, k = alongU ? 0 : 1;
     const [cEdge, cBreak] = low ? [0, span] : [length, length - span];
