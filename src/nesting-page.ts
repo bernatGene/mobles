@@ -3,11 +3,70 @@ import type { Part, V2, Vertex } from './model';
 import { m } from './paraglide/messages.js';
 import { nest, operations, place, stock, type Nesting, type Operation, type StockSheet } from './nesting';
 import { zoomable } from './zoom';
+import { createDxf } from './dxf';
 
 const fmt = (value: number) => value.toLocaleString('en', { maximumFractionDigits: 2, useGrouping: false }).replace('.', ',');
 const percent = (fill: number) => fmt(Math.round(fill * 1000) / 10);
 const xml = (text: string) => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!);
 const TEXT = 32;
+
+function annotations(sheet: StockSheet, index: number, total: number) {
+  const used = new Set<Operation>(['cut']);
+  const pocketDepths = new Set<string>();
+  for (const p of sheet.placements) {
+    p.flat.pocketDepths.forEach(d => { used.add('pocket'); pocketDepths.add(fmt(d)); });
+    p.flat.holes.forEach(hole => used.add(hole.operation));
+  }
+  const [W, H] = sheet.size;
+  const header = m.nesting_header({
+    material: sheet.material, thickness: fmt(sheet.placements[0].flat.thickness), index: index + 1, total, width: fmt(W), height: fmt(H),
+    count: sheet.placements.length, fill: percent(sheet.fill),
+  });
+  const names: Record<Operation, string> = {
+    cut: m.op_cut(), pocket: m.op_pocket({ depth: [...pocketDepths].join(', ') }), through: m.op_through(),
+    'blind-11.5': m.op_blind({ depth: '11,5' }), 'blind-21': m.op_blind({ depth: '21' }), countersink: m.op_countersink(), unknown: m.op_unknown(),
+  };
+  return { header, legend: (Object.keys(operations) as Operation[]).filter(o => used.has(o)).map(o => ({ operation: o, name: names[o] })) };
+}
+
+// All sheets in one drawing, in a grid 200 apart like the woodworker's example, each with its header and legend.
+function nestingDxf(sheets: StockSheet[]) {
+  const dxf = createDxf();
+  const columns = 3, spacing = 200, cap = TEXT * 0.72;
+  const rows = Array.from({ length: Math.ceil(sheets.length / columns) }, (_, r) => sheets.slice(r * columns, (r + 1) * columns));
+  const heights = rows.map(row => Math.max(...row.map(s => s.size[1])));
+  let top = heights.reduce((sum, h) => sum + h + spacing, -spacing);
+  const extents: [number, number, number, number] = [0, 0, Math.max(...rows.map(row => row.reduce((sum, s) => sum + s.size[0] + spacing, -spacing))), top];
+  rows.forEach((row, r) => {
+    let left = 0;
+    for (const sheet of row) {
+      const [W, H] = sheet.size;
+      const [ox, oy] = [left, top - heights[r]];
+      const at = ([x, y]: V2): V2 => [ox + x, oy + y];
+      const aci = (operation: Operation) => operations[operation].aci;
+      dxf.polyline([[0, 0], [W, 0], [W, H], [0, H]].map(p => at(p as V2)), aci('cut'), true);
+      for (const p of sheet.placements) {
+        const moved = (loop: Vertex[]) => loop.map((v): Vertex => [...at(place(p, v)), v[2] ?? 0]);
+        p.flat.pockets.forEach(loop => dxf.loop(moved(loop), aci('pocket')));
+        p.flat.outline.forEach(loop => dxf.loop(moved(loop), aci('cut')));
+        p.flat.holes.forEach(hole => dxf.circle(at(place(p, hole.at)), hole.diameter / 2, aci(hole.operation)));
+        dxf.text(p.flat.label, at(place(p, p.flat.labelAt)), p.flat.labelSize * 0.72, 7, { middle: true, central: true, rotation: p.rotation });
+      }
+      const { header, legend } = annotations(sheet, sheets.indexOf(sheet), sheets.length);
+      dxf.text(header, at([0, H + 30]), cap, 7);
+      let x = 0;
+      for (const { operation, name } of legend) {
+        if (operation === 'pocket') dxf.polyline([[x, -70], [x + 60, -70], [x + 60, -70 + cap], [x, -70 + cap]].map(p => at(p as V2)), aci(operation), true);
+        else dxf.line(at([x, -70 + TEXT / 3]), at([x + 60, -70 + TEXT / 3]), aci(operation));
+        dxf.text(name, at([x + 80, -70]), cap, 7);
+        x += 80 + name.length * TEXT * 0.56 + 70;
+      }
+      left += W + spacing;
+    }
+    top -= heights[r] + spacing;
+  });
+  return dxf.toBlob(extents);
+}
 
 function sheetSvg(sheet: StockSheet, index: number, total: number) {
   const [W, H] = sheet.size;
@@ -22,13 +81,9 @@ function sheetSvg(sheet: StockSheet, index: number, total: number) {
     return `A${r} ${r} 0 ${Math.abs(angle) > Math.PI ? 1 : 0} ${v[2] > 0 ? 0 : 1} ${xy(b)}`;
   }).join('') + 'Z';
   const stroke = (operation: Operation) => `stroke="${operations[operation].color}"`;
-  const used = new Set<Operation>(['cut']);
-  const pocketDepths = new Set<string>();
   const shapes = sheet.placements.map(p => {
     const at = (v: Vertex) => place(p, v);
     const [cx, cy] = xy(at(p.flat.labelAt)).split(' ');
-    p.flat.pocketDepths.forEach(d => { used.add('pocket'); pocketDepths.add(fmt(d)); });
-    p.flat.holes.forEach(hole => used.add(hole.operation));
     return [
       ...p.flat.pockets.map(loop => `<path d="${path(loop, at)}" ${stroke('pocket')} fill="${operations.pocket.color}" fill-opacity="0.3"/>`),
       ...p.flat.outline.map(loop => `<path d="${path(loop, at)}" ${stroke('cut')}/>`),
@@ -36,22 +91,14 @@ function sheetSvg(sheet: StockSheet, index: number, total: number) {
       `<text x="${cx}" y="${cy}" font-size="${n(p.flat.labelSize)}" text-anchor="middle" dominant-baseline="central"${p.rotation ? ` transform="rotate(-90 ${cx} ${cy})"` : ''}>${xml(p.flat.label)}</text>`,
     ].join('');
   }).join('');
-  const material = sheet.placements[0].flat;
-  const header = m.nesting_header({
-    material: sheet.material, thickness: fmt(material.thickness), index: index + 1, total, width: fmt(W), height: fmt(H),
-    count: sheet.placements.length, fill: percent(sheet.fill),
-  });
-  const names: Record<Operation, string> = {
-    cut: m.op_cut(), pocket: m.op_pocket({ depth: [...pocketDepths].join(', ') }), through: m.op_through(),
-    'blind-11.5': m.op_blind({ depth: '11,5' }), 'blind-21': m.op_blind({ depth: '21' }), countersink: m.op_countersink(), unknown: m.op_unknown(),
-  };
+  const { header, legend: items } = annotations(sheet, index, total);
   let x = 0;
-  const legend = (Object.keys(operations) as Operation[]).filter(o => used.has(o)).map(o => {
+  const legend = items.map(({ operation: o, name }) => {
     const swatch = o === 'pocket'
       ? `<rect x="${x}" y="${H + 70 - TEXT * 0.7}" width="60" height="${TEXT * 0.7}" ${stroke(o)} fill="${operations.pocket.color}" fill-opacity="0.3"/>`
       : `<line x1="${x}" y1="${H + 70 - TEXT / 3}" x2="${x + 60}" y2="${H + 70 - TEXT / 3}" ${stroke(o)}/>`;
-    const item = `${swatch}<text x="${x + 80}" y="${H + 70}" font-size="${TEXT}">${xml(names[o])}</text>`;
-    x += 80 + names[o].length * TEXT * 0.56 + 70;
+    const item = `${swatch}<text x="${x + 80}" y="${H + 70}" font-size="${TEXT}">${xml(name)}</text>`;
+    x += 80 + name.length * TEXT * 0.56 + 70;
     return item;
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -90 ${W + 120} ${H + 200}" font-family="Helvetica, Arial, sans-serif">
@@ -62,7 +109,7 @@ function sheetSvg(sheet: StockSheet, index: number, total: number) {
 
 export function createNestingPage(container: HTMLElement, api: ManifoldToplevel, getParts: () => Part[]) {
   container.innerHTML = `
-    <div class="drawing-toolbar"><h2>${m.nesting_title()}</h2></div>
+    <div class="drawing-toolbar"><h2>${m.nesting_title()}</h2><div class="drawing-actions"><button id="nesting-dxf">${m.download_dxf()}</button></div></div>
     <div class="drawing-workspace">
       <aside class="drawing-sidebar"><label class="drawing-select-label" for="nesting-select">${m.nesting_sheet()}</label><select id="nesting-select"></select>
         <h3>${m.nesting_parts()}</h3><ul id="nesting-members" class="nesting-list"></ul>
@@ -110,6 +157,12 @@ export function createNestingPage(container: HTMLElement, api: ManifoldToplevel,
     const total = nesting?.sheets.length ?? 1;
     active = (active + offset + total) % total;
     render();
+  };
+  query('#nesting-dxf').onclick = () => {
+    if (!nesting) update();
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(nestingDxf(nesting!.sheets)), download: 'consola-entrada-nesting.dxf' });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
   query('#nesting-prev').onclick = () => step(-1);
   query('#nesting-next').onclick = () => step(1);
