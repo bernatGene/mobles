@@ -14,12 +14,12 @@ overwriteGetLocale(() => locale);
 test('sheets cover every instance and merge identical and mirrored boards', () => {
   const parts = makeParts(defaults);
   const sheets = drawingSheets(api, parts);
-  assert.equal(sheets.length, 14);
+  assert.equal(sheets.length, 13);
   assert.deepEqual(sheets.flatMap(s => s.members.map(p => p.id)).sort(), parts.map(p => p.id).sort());
   const side = sheets.find(s => s.members.some(p => p.id === 'side-right'))!;
   assert.deepEqual(side.members.map(p => p.id), ['side-left', 'side-right']);
   assert.equal(side.mirrored.length, 1);
-  assert.deepEqual(sheets.filter(s => s.title.startsWith('Drawer front')).map(s => s.members.length), [2, 2]);
+  assert.equal(sheets.find(s => s.title === 'Drawer front')!.members.length, 4);
   assert.equal(sheets.find(s => s.title === 'Drawer side')!.members.length, 8);
   assert.equal(sheets.find(s => s.title === 'Drawer bottom')!.members.length, 4);
   for (const sheet of sheets) {
@@ -64,7 +64,7 @@ test('sheets render in Catalan', () => {
     const sheets = drawingSheets(api, makeParts(defaults));
     const svg = sheetSvg(sheets.find(s => s.id === 'side-left')!, 0, sheets.length);
     for (const text of ['Lateral', 'ESCALA', 'GRUIX', '(2:1)']) assert.ok(svg.includes(text), text);
-    assert.ok(sheets.some(s => s.title === 'Frontal de calaix A'));
+    assert.ok(sheets.some(s => s.title === 'Frontal de calaix'));
   } finally { locale = 'en'; }
 });
 
@@ -85,7 +85,7 @@ test('hole table rows give the entry point and ISO 15786 designation of each hol
   assert.ok(rows.includes('0 | 80 | 7 | Ø8 × 28'));
   assert.ok(rows.includes('28 | 80 | 0 | Ø12 × 10,5'));
   assert.ok(rows.includes('106 | 32 | 0 | Ø3 × 11'));
-  assert.ok(rows.includes('60 | 17 | 0 | Ø8'));
+  assert.ok(rows.includes('60 | 15 | 0 | Ø8'));
   assert.ok(!sheets.find(s => s.id === 'desk')!.holeList.length);
   const top = sheets.find(s => s.id === 'top-board')!;
   assert.ok(top.holeList.every(r => /^[A-HJ-NPR-Z]+\d*$/.test(r.ref)));

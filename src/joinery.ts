@@ -169,11 +169,12 @@ export function makeJoinery(p: Params) {
         }
       }
       // Front screwed on from inside the box; the oversized holes let it be aligned after the rails are fitted.
+      const screwY = y + half(h);
       for (const dy of [-15, 15]) {
         for (const z of [bodyZ + T2 + 60, bodyZ + Wdb - T2 - 60]) {
-          const at: V3 = [frontX - T2, wallY + dy, z];
+          const at: V3 = [frontX - T2, screwY + dy, z];
           hole(`${id}-sub-front`, at, 0, 1, screw.Sad, T2, m.hole_screw());
-          hole(`${id}-front`, [frontX, wallY + dy, z], 0, 1, screw.Spd, screw.Spf, m.hole_pilot());
+          hole(`${id}-front`, [frontX, screwY + dy, z], 0, 1, screw.Spd, screw.Spf, m.hole_pilot());
           item(`${id}-sub-front`, 'screw', at, 0, 1, 30);
         }
       }

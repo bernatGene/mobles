@@ -6,7 +6,7 @@ export type V2 = [number, number];
 export const defaults = {
   H: 950, D: 300, L: 999, T1: 30, T2: 19, T3: 6, Ts: 20,
   R: 20, Hs: 90, Hl: 190, Hw: 5, Dl: 40, Hd: 100, Oh: 10,
-  Dtol: 3, Rc: 13, Rb: 8, Rz: 14, Rr: 4, Lp: 15, Cm: 5, Cv: 10, Ddb: 250,
+  Dtol: 3, Rc: 13, Rb: 8, Rz: 14, Rr: 4, Lp: 15, Cm: 5, Fo: 4, Ddb: 250,
 };
 export type Params = typeof defaults;
 export const parameterLabels: Record<keyof Params, string> = {
@@ -16,7 +16,7 @@ export const parameterLabels: Record<keyof Params, string> = {
   Hs: m.param_Hs(), Hl: m.param_Hl(), Hw: m.param_Hw(), Dl: m.param_Dl(),
   Hd: m.param_Hd(), Oh: m.param_Oh(), Dtol: m.param_Dtol(), Rc: m.param_Rc(),
   Rb: m.param_Rb(), Rz: m.param_Rz(), Rr: m.param_Rr(), Lp: m.param_Lp(),
-  Cm: m.param_Cm(), Cv: m.param_Cv(), Ddb: m.param_Ddb(),
+  Cm: m.param_Cm(), Fo: m.param_Fo(), Ddb: m.param_Ddb(),
 };
 export const categories = {
   frame: m.category_frame(), backs: m.category_backs(), doors: m.category_doors(),
@@ -43,7 +43,7 @@ export function dimensions(p: Params) {
     Wdf: (p.L - 2 * p.T1 - 3 * p.Dtol) / 2,
     Wdb: (p.L - 3 * p.T1) / 2 - 2 * p.Rc,
     drawerHeight: p.Hd - p.Dtol,
-    bodyHeight: p.Hd - p.Lp - p.Cm - p.Cv,
+    bodyHeight: p.Hd - p.T2 - p.Cm - p.Fo,
     middleTop,
     centerHeight: top - p.T2 - middleTop,
     doorHeight: middleTop - p.Lp - p.Hl - 2 * p.Dtol,
@@ -67,7 +67,7 @@ export function validate(p: Params): string[] {
   if (2 * p.R > Math.min(p.D + p.Oh, p.L + 2 * p.Oh)) errors.push(m.error_desk_radius());
   if (d.doorHeight <= 0 || d.centerHeight <= 0 || d.bodyHeight <= 2 * p.T3) errors.push(m.error_height());
   if (p.Lp <= 0 || p.Lp + p.Dtol >= p.T1) errors.push(m.error_middle_board());
-  if (p.Lp + p.Cv < p.T2) errors.push(m.error_upper_drawer());
+  if (drawerBodyY(p, 1) < d.middleTop + p.Cm) errors.push(m.error_lower_drawer());
   if (d.bodyHeight < rail.Rh + 2 * Math.abs(rail.Ry)) errors.push(m.error_rail_height({ min: rail.Rh + 2 * Math.abs(rail.Ry) }));
   if (p.Ddb < rail.Rl || p.Ddb > p.D - p.T2 - p.Rb) errors.push(m.error_drawer_depth({ min: rail.Rl }));
   if (d.Wdb <= 2 * p.T2 + 120 || p.Ddb <= 2 * p.T2) errors.push(m.error_drawer_space());
@@ -198,7 +198,10 @@ export function makeParts(p: Params): Part[] {
   return parts;
 }
 
-// Upper bodies sit on the bottom of their fronts; lower bodies Cm above the middle board.
+// Upper bodies sit Fo above the bottom of their fronts. Lower fronts are the same part mounted
+// upside down, so their screws, at the body's mid-height, land Fo + Hb/2 below the front's top.
 export function drawerBodyY(p: Params, row: number) {
-  return row ? dimensions(p).middleTop + p.Cm : p.H - p.T1 - p.Hd;
+  const frontY = p.H - p.T1 - (row + 1) * p.Hd;
+  const h = dimensions(p).bodyHeight;
+  return row ? frontY + p.Hd - p.Dtol - p.Fo - 2 * Math.floor(h / 2) : frontY + p.Fo;
 }

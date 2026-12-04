@@ -89,9 +89,10 @@ test('fronts retain specified gaps and drawer bodies retain rail clearances', ()
   assert.equal(lower.origin[1] - door.origin[1] - door.size[1], defaults.Dtol);
   const upperBody = parts.find(p => p.id === 'drawer-left-upper-side-0')!;
   const lowerBody = parts.find(p => p.id === 'drawer-left-lower-side-0')!;
-  assert.equal(upperBody.size[1], 70);
-  assert.equal(upperBody.origin[1] - lowerBody.origin[1] - lowerBody.size[1], defaults.Cv);
-  assert.ok(defaults.H - defaults.T1 - defaults.T2 - upperBody.origin[1] - upperBody.size[1] >= defaults.Cm);
+  assert.equal(upperBody.size[1], 72);
+  assert.equal(upperBody.origin[1] - lowerBody.origin[1] - lowerBody.size[1], defaults.Dtol + 2 * defaults.Fo);
+  assert.equal(lowerBody.origin[1] - (lower.origin[1] + defaults.Lp), defaults.T2 - defaults.Dtol - defaults.Lp + defaults.Cm);
+  assert.equal(defaults.H - defaults.T1 - defaults.T2 - upperBody.origin[1] - upperBody.size[1], defaults.Cm);
   for (const column of ['left', 'right']) {
     const start = parts.find(p => p.id === `drawer-${column}-upper-side-0`)!;
     const bayStart = column === 'left' ? defaults.T1 : (defaults.L + defaults.T1) / 2;

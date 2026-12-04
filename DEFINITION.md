@@ -42,7 +42,7 @@ Unless otherwise stated values are always mm. Currently they are placeholders.
 - Rr: router bit radius = 4
 - Lp: overlap of the lower drawer fronts on the middle board = 15
 - Cm: clearance between the drawer bodies and the middle and top boards = 5
-- Cv: gap between the upper and lower drawer bodies = 10
+- Fo: height of the upper drawer bodies above the bottom of their fronts = 4
 - Ddb: drawer body depth, excluding the front = 250
 
 ## Derived dimensions
@@ -50,7 +50,7 @@ Unless otherwise stated values are always mm. Currently they are placeholders.
 - Wdf: drawer-front width = (L - 2*T1 - 3*Dtol)/2
 - Wdb: drawer-body outside width = (L - 3*T1)/2 - 2*Rc
 - Hf: drawer-front height = Hd - Dtol
-- Hb: drawer-body height = Hd - Lp - Cm - Cv
+- Hb: drawer-body height = Hd - T2 - Cm - Fo
 - Ym: middle board top = H - T1 - 2*Hd + Lp
 - Hc: center panel height = H - T1 - T2 - Ym
 - Hdoor: door height = Ym - Lp - Hl - 2*Dtol
@@ -140,16 +140,18 @@ on the rest, less Dtol. The top board's front edge takes the upper drawer fronts
 
 ## Drawers
 
-Four drawers with identical bodies, arranged in two columns and two rows. Left is the
+Four identical drawers, arranged in two columns and two rows. Left is the
 z-start column; right is the z-end column. All four fronts are the same size and cover the
 rail clearances and half the center panel. Gaps are Dtol at the side boards, between
 columns, below the desk, between rows and above the doors.
 
 - Upper fronts: from H - T1 - Hd to H - T1 - Dtol. They lip up over the top board, and
-  their bodies sit on the bottom edge of the front.
+  their bodies sit Fo above the bottom edge of the front, Cm below the top board.
 - Lower fronts: from H - T1 - 2*Hd to H - T1 - Hd - Dtol. They lip down Lp over the middle
-  board, and their bodies sit Cm above it.
-- Bodies are Cv apart vertically and at least Cm below the top board.
+  board. They are the same part as the upper fronts mounted upside down, so their bodies
+  sit with the front screws Fo + Hb/2 below the front's top edge: T2 - Dtol - Lp + Cm above
+  the middle board, which requires Lp ≤ T2 - Dtol.
+- Bodies are Dtol + 2*Fo apart vertically.
 
 Each body is a four-sided box: the back and the sub-front fit between the sides, flush
 with their rear and front ends, and sit on the bottom. The bottom runs the full length of
@@ -240,7 +242,7 @@ In x along the board, with d = D - T2 - Rb its depth and x = 0 at its back edge:
   bottom edges of the back and sub-front, centred in T2; at most Ss apart, starting 40
   from the ends.
 - Drawer fronts: 4 pan-head screws from inside the box through Sad oversized holes in the
-  sub-front, ±15 from its middle height and 60 from each end of the sub-front, into Spd × Spf pilots in
+  sub-front, ±15 from the body's middle height (Hb/2 from its bottom) and 60 from each end of the sub-front, into Spd × Spf pilots in
   the front's inner face. The play in Sad lets each front be aligned to its gaps after
   the rails are fitted.
 
