@@ -78,11 +78,12 @@ export function makeJoinery(p: Params) {
     screwed('middle-board', [x, middleTop - T1, b + half(T1)], 1, 1, T1, 50);
   }
 
-  // Desk: wafer-head screws up through plain holes in the top board, drilled from its top face with the others; pilots in the desk drilled at assembly.
+  // Desk: wafer-head screws up through plain holes in the top board, drilled from its top face with the others, into blind pilots in the desk's underside.
   for (const x of [Rb + 60, Rb + depth - 60]) {
     for (const z of [T1 + 60, L - T1 - 60]) {
       hole('top-board', [x, top, z], 1, -1, screw.Sbd, T2, m.hole_screw());
       item('top-board', 'waferScrew', [x, top - T2, z], 1, 1, 35);
+      hole('desk', [x, top, z], 1, 1, screw.Spd, screw.Spf, m.hole_pilot());
     }
   }
 

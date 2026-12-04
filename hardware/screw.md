@@ -2,7 +2,7 @@
 
 Ø4 chipboard screws: countersunk in two lengths, plus a wafer head for the desk. One
 clearance hole and one countersink everywhere but the desk holes, which are plain; pilots
-in edges are drilled at assembly through the clearance hole.
+in edges are drilled at assembly through the clearance hole, the desk's are machined.
 
 ## Interface
 
@@ -37,8 +37,8 @@ head × 12, 48) and [hinge.md](hinge.md).
 Constraints:
 
 - Countersink depth (Skd - Sbd)/2 = 2.25 ≤ T3 - 3
-- Desk: 35 - T2 ≤ T1 - 3, so the screw stops inside the desk; its pilots are drilled at
-  assembly through the top board's clearance holes
+- Desk: 35 - T2 ≤ T1 - 3, so the screw stops inside the desk, into Spd × Spf blind
+  pilots in its underside
 - Desk: Swh ≤ Cm - 2, so the heads clear the upper drawer bodies
 - Drawer fronts: 30 - T2 ≤ Spf ≤ T2 - 4
 - Drawer bottoms: 30 + Rpd/2 + 2 ≤ Hb/2, so the screws in the sides stop below the rail pilots;

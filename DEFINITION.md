@@ -223,8 +223,8 @@ In x along the board, with d = D - T2 - Rb its depth and x = 0 at its back edge:
   the entry face.
 - Desk ↔ top board: 4 wafer-head screws up through the top board, stopping inside the desk, at
   (60, 60), (d - 60, 60), (60, Lt - 60), (d - 60, Lt - 60) on the top board, Lt = L - 2*T1.
-  Plain Sbd through holes, the heads on the underside. Pilots in the desk are drilled at assembly
-  through the clearance holes.
+  Plain Sbd through holes, the heads on the underside. Spd × Spf blind pilots in the desk's
+  underside at the same positions.
 - Middle board ↔ center panel: 2 screws up through the middle board into the panel's bottom
   edge, at x = 80, d - 80, centred in T1.
 - Top board ↔ center panel: 2 screws down through the top board into the panel's top edge,
@@ -291,6 +291,7 @@ snap down to whole millimetres, so drawings avoid half-millimetre coordinates.
   countersunk Sbd through holes.
 - Top board: top face 4 Sbd through holes and 2 countersunk Sbd through holes; end edges
   10 × Wd × Wh dowel holes.
+- Desk, underside: 4 × Spd × Spf screw pilots.
 - Center panel: left face 12 × Rpd through rail pilots.
 - Back panel, wall side: countersunk Sbd through holes.
 - Door, back face: 2 × Hcd × Hch hinge cups, 4 × Hpd × Hph wing pilots, 1 × Spd × Spf knob pilot.
