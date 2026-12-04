@@ -2,6 +2,8 @@ import type { ManifoldToplevel } from 'manifold-3d';
 import type { Part } from './model';
 import { m } from './paraglide/messages.js';
 import { drawingSheets, sheetSvg, type Sheet } from './drawings';
+import { zoomable } from './zoom';
+import { labelledGroups } from './nesting';
 
 export function createDrawingPage(container: HTMLElement, api: ManifoldToplevel, getParts: () => Part[]) {
   container.innerHTML = `
@@ -21,6 +23,7 @@ export function createDrawingPage(container: HTMLElement, api: ManifoldToplevel,
   let activeId = '';
   const current = () => sheets.find(s => s.id === activeId) ?? sheets[0];
   const select = query<HTMLSelectElement>('#drawing-select');
+  zoomable(query('#drawing-paper'));
   const render = () => {
     const sheet = current();
     if (!sheet) return;
@@ -74,7 +77,13 @@ export function createDrawingPage(container: HTMLElement, api: ManifoldToplevel,
   query('#drawing-set').onclick = () => pdf([...sheets]);
   return {
     refresh() {
-      sheets = drawingSheets(api, getParts());
+      const parts = getParts();
+      const groups = labelledGroups(parts);
+      sheets = drawingSheets(api, parts);
+      for (const sheet of sheets) {
+        const labels = groups.filter(g => g.members.some(p => sheet.members.includes(p))).map(g => g.label);
+        sheet.title = `${labels.join(' / ')} - ${sheet.title}`;
+      }
       select.replaceChildren(...sheets.map(sheet => {
         const option = document.createElement('option');
         option.value = sheet.id;

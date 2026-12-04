@@ -3,6 +3,8 @@ import { makeJoinery, rail, type Hole } from './joinery';
 
 export type V3 = [number, number, number];
 export type V2 = [number, number];
+// A loop vertex. `bulge` makes the edge to the next vertex an arc, as in DXF: tan(included angle / 4), positive counter-clockwise.
+export type Vertex = [x: number, y: number, bulge?: number];
 export const defaults = {
   H: 950, D: 300, L: 999, T1: 30, T2: 19, T3: 6, Ts: 20,
   R: 20, Hs: 90, Hl: 190, Hw: 5, Dl: 40, Hd: 100, Oh: 10,
@@ -24,13 +26,14 @@ export const categories = {
   subFronts: m.category_sub_fronts(), drawerBacks: m.category_drawer_backs(), bottoms: m.category_bottoms(),
 };
 export type Category = keyof typeof categories;
-export type Cut = { min: V3; max: V3; label: string; groove?: boolean };
+// `radius` is what the router leaves at a groove's inner corners.
+export type Cut = { min: V3; max: V3; label: string; groove?: boolean; radius?: number };
 export type Part = {
   id: string; name: string; category: Category; material: 'T1' | 'T2' | 'T3';
   size: V3; origin: V3; cuts: Cut[]; explode: V3;
   // Outline in the board's plane: (x, z) for 'xz', (y, z) for 'yz'.
-  profile?: { plane: 'xz' | 'yz'; points: V2[] };
-  profileCuts?: V2[][];
+  profile?: { plane: 'xz' | 'yz'; points: Vertex[] };
+  profileCuts?: { label: string; points: Vertex[] }[];
   holes?: Hole[];
   motion?: string;
   note?: string;
@@ -62,7 +65,7 @@ export function validate(p: Params): string[] {
   const d = dimensions(p);
   if (Math.min(p.T1, p.T2, p.T3, p.Hd, p.Dl, p.Rb, p.Rz, p.Ddb) <= 0) errors.push(m.error_positive());
   if (p.T3 > p.Rb || p.Rz >= p.T2 || d.backChamfer >= Math.min(d.backHeight, d.backWidth) / 2) errors.push(m.error_rabbet());
-  if (p.Hs > p.Hl || p.Ts >= p.Dl) errors.push(m.error_skirting());
+  if (p.Hs + p.Rr > p.Hl || p.Ts >= p.Dl || p.Rr > p.Ts) errors.push(m.error_skirting());
   if (p.R > p.Hl - p.Hw || 2 * p.R >= p.D - 2 * p.Dl) errors.push(m.error_leg_radius());
   if (2 * p.R > Math.min(p.D + p.Oh, p.L + 2 * p.Oh)) errors.push(m.error_desk_radius());
   if (d.doorHeight <= 0 || d.centerHeight <= 0 || d.bodyHeight <= 2 * p.T3) errors.push(m.error_height());
@@ -75,24 +78,36 @@ export function validate(p: Params): string[] {
   return errors;
 }
 
-function arc(cx: number, cy: number, r: number, start: number, end: number): V2[] {
-  return Array.from({ length: 25 }, (_, i) => {
-    const a = start + (end - start) * i / 24;
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+function arc(cx: number, cy: number, r: number, start: number, end: number): Vertex[] {
+  return [[cx + r * Math.cos(start), cy + r * Math.sin(start), Math.tan((end - start) / 4)], [cx + r * Math.cos(end), cy + r * Math.sin(end)]];
+}
+
+// Polygon with every arc split into 24 segments.
+export function flatten(loop: Vertex[]): V2[] {
+  return loop.flatMap(([x, y, bulge], i): V2[] => {
+    if (!bulge) return [[x, y]];
+    const [qx, qy] = loop[(i + 1) % loop.length];
+    const [dx, dy] = [qx - x, qy - y];
+    const angle = 4 * Math.atan(bulge);
+    const offset = 0.5 / Math.tan(angle / 2);
+    const [cx, cy] = [x + dx / 2 - dy * offset, y + dy / 2 + dx * offset];
+    const [r, start] = [Math.hypot(x - cx, y - cy), Math.atan2(y - cy, x - cx)];
+    return Array.from({ length: 24 }, (_, k): V2 => [cx + r * Math.cos(start + angle * k / 24), cy + r * Math.sin(start + angle * k / 24)]);
   });
 }
 
 export function makeParts(p: Params): Part[] {
   const errors = validate(p);
   if (errors.length) throw new Error(errors.join('\n'));
-  const { H, D, L, T1, T2, T3, Ts, R, Hs, Hl, Hw, Dl, Hd, Oh, Dtol, Rc, Rb, Rz, Ddb } = p;
+  const { H, D, L, T1, T2, T3, Ts, R, Hs, Hl, Hw, Dl, Hd, Oh, Dtol, Rc, Rb, Rz, Rr, Ddb } = p;
   const { Wdf, Wdb, drawerHeight, bodyHeight: h, middleTop, centerHeight, doorHeight, backHeight, backWidth, backChamfer: c } = dimensions(p);
   const parts: Part[] = [];
   const top = H - T1;
   const b = (L - T1) / 2;
   const depth = D - T2 - Rb;
-  const cut = (min: V3, max: V3, label: string, groove = false): Cut => ({ min, max, label, groove });
-  const opening: V2[] = [
+  const cut = (min: V3, max: V3, label: string, groove = false): Cut => ({ min, max, label, groove, ...groove ? { radius: Rr } : {} });
+  const notch: Vertex[] = [[0, 0], [Ts, 0], ...arc(Ts - Rr, Hs, Rr, 0, Math.PI / 2), [0, Hs + Rr]];
+  const opening: Vertex[] = [
     [Dl, 0], [D - Dl, 0],
     ...arc(D - Dl - R, Hl - Hw - R, R, 0, Math.PI / 2),
     ...arc(Dl + R, Hl - Hw - R, R, Math.PI / 2, Math.PI),
@@ -102,9 +117,8 @@ export function makeParts(p: Params): Part[] {
     parts.push({
       id: `side-${right ? 'right' : 'left'}`, name: right ? m.part_side_right() : m.part_side_left(), category: 'frame', material: 'T1',
       size: [D, top, T1], origin: [0, 0, right ? L - T1 : 0],
-      explode: [0, 0, right ? 220 : -220], profileCuts: [opening],
+      explode: [0, 0, right ? 220 : -220], profileCuts: [{ label: m.cut_leg_opening(), points: opening }, { label: m.cut_skirting_notch(), points: notch }],
       cuts: [
-        cut([0, 0, 0], [Ts, Hs, T1], m.cut_skirting_notch()),
         cut([0, Hl, right ? 0 : T1 - Rz], [Rb, top, right ? Rz : T1], m.cut_back_rabbet(), true),
       ],
     });

@@ -8,6 +8,7 @@ import { geometryFromSolid } from './geometry';
 import { makeHardware, disposeHardware, makeJoinery, disposeJoinery, type CosmeticHardware } from './hardware';
 import { makeJoinery as joineryItems } from './joinery';
 import { createDrawingPage } from './drawing-page';
+import { createNestingPage } from './nesting-page';
 import { m } from './paraglide/messages.js';
 import { getLocale, locales, setLocale } from './paraglide/runtime.js';
 import './style.css';
@@ -32,7 +33,7 @@ document.title = m.page_title();
 $('#app').innerHTML = `
   <header>
     <h1>Consola entrada</h1>
-    <nav class="page-tabs" aria-label="${m.nav_label()}"><button data-page="assembly" class="active">${m.nav_assembly()}</button><button data-page="drawings">${m.nav_drawings()}</button></nav>
+    <nav class="page-tabs" aria-label="${m.nav_label()}"><button data-page="assembly" class="active">${m.nav_assembly()}</button><button data-page="drawings">${m.nav_drawings()}</button><button data-page="nesting">${m.nav_nesting()}</button></nav>
     <div class="segmented locales">${locales.map(locale => `<button data-locale="${locale}" class="${locale === getLocale() ? 'active' : ''}">${locale.toUpperCase()}</button>`).join('')}</div>
   </header>
   <main id="assembly-page">
@@ -75,6 +76,7 @@ $('#app').innerHTML = `
     </aside>
   </main>
   <div id="drawings-page" hidden></div>
+  <div id="nesting-page" hidden></div>
   <div id="toast" role="status" hidden></div>`;
 
 type Entry = { part: Part; root: THREE.Group; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; edges: THREE.LineSegments; pivot: THREE.Group; home: THREE.Vector3; hardware: CosmeticHardware; joinery: THREE.Group };
@@ -179,12 +181,13 @@ function clearModel() {
 const api = await Module({ locateFile: () => wasmUrl });
 api.setup();
 const drawingPage = createDrawingPage($('#drawings-page'), api, () => entries.map(entry => entry.part));
+const nestingPage = createNestingPage($('#nesting-page'), api, () => entries.map(entry => entry.part));
 document.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(button => button.onclick = () => {
-  const drawings = button.dataset.page === 'drawings';
-  $('#assembly-page').hidden = drawings;
-  $('#drawings-page').hidden = !drawings;
+  const page = button.dataset.page;
+  for (const id of ['assembly', 'drawings', 'nesting']) $(`#${id}-page`).hidden = id !== page;
   document.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(tab => tab.classList.toggle('active', tab === button));
-  if (drawings) drawingPage.show(selected);
+  if (page === 'drawings') drawingPage.show(selected);
+  if (page === 'nesting') nestingPage.show(selected);
 });
 
 function build() {
@@ -240,6 +243,7 @@ function build() {
   renderList();
   inspect();
   drawingPage.refresh();
+  nestingPage.refresh();
   document.body.dataset.ready = 'true';
 }
 
@@ -350,8 +354,7 @@ function inspect() {
     <h3>${m.assembly_origin()}</h3><p class="coordinates">(${p.origin.map(format).join(', ')}) mm</p>    ${p.note ? `<p>${p.note}</p>` : ''}
     <h3>${m.machining()}</h3>
     ${p.profile ? `<p>${p.profile.plane === 'xz' ? m.outline_rounded() : m.outline_chamfered()}</p>` : ''}
-    ${p.profileCuts ? `<p>${m.leg_opening()}</p>` : ''}
-    ${p.cuts.length ? `<ul class="cut-list">${p.cuts.map(cut => `<li><b>${cut.label}</b><span>${cut.groove ? m.partial_groove() : m.through_cut()}</span><code>${cut.min.map(format).join(', ')}<br>→ ${cut.max.map(format).join(', ')}</code></li>`).join('')}</ul>` : !p.profile ? `<p class="muted">${m.no_cuts()}</p>` : ''}
+    ${p.cuts.length || p.profileCuts ? `<ul class="cut-list">${(p.profileCuts ?? []).map(cut => `<li><b>${cut.label}</b><span>${m.through_cut()}</span></li>`).join('')}${p.cuts.map(cut => `<li><b>${cut.label}</b><span>${cut.groove ? m.partial_groove() : m.through_cut()}</span><code>${cut.min.map(format).join(', ')}<br>→ ${cut.max.map(format).join(', ')}</code></li>`).join('')}</ul>` : !p.profile ? `<p class="muted">${m.no_cuts()}</p>` : ''}
     ${holeGroups(p).length ? `<h3>${m.holes()}</h3><ul class="cut-list">${holeGroups(p).map(([label, count]) => `<li><b>${label}</b><span>× ${count}</span></li>`).join('')}</ul>` : ''}
     <button id="inspect-part" class="primary">${m.view_piece_alone()}</button>
     <button id="inspect-hide">${m.hide_selected()}</button>`;

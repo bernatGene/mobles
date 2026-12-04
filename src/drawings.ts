@@ -1,10 +1,10 @@
 import type { ManifoldToplevel } from 'manifold-3d';
-import type { Part, V2 } from './model';
+import { flatten, type Part, type V2 } from './model';
 import { m } from './paraglide/messages.js';
 
 type Rect = [number, number, number, number];
 type Face = 'near' | 'far' | 'both';
-export type Groove = { rect: Rect; depth: number; face: Face };
+export type Groove = { rect: Rect; depth: number; face: Face; radius?: number };
 type Side = 'top' | 'bottom' | 'left' | 'right';
 // `face` is 'both' for through holes. Edge holes: `entry` is where the hole starts across the edge, `across` is from the near face.
 export type FaceHole = { at: V2; diameter: number; depth: number; face: Face; angle?: number };
@@ -50,7 +50,7 @@ export const textWidth = (text: string, size = TEXT) => size * [...text].reduce(
   /[0-9]/.test(c) ? 0.56 : /[ \u00a0.,;:'()|!ijl]/.test(c) ? 0.28 : /[ftrI]/.test(c) ? 0.34 : /[mwMW]/.test(c) ? 0.86
     : /[A-ZØ]/.test(c) ? 0.74 : c === '×' ? 0.59 : 0.56), 0);
 
-function plane(part: Part) {
+export function plane(part: Part) {
   if (part.category === 'sides' || part.id.startsWith('side-') || part.id === 'center') return [0, 1, 2];
   if (part.category === 'bottoms' || ['desk', 'top-board', 'middle-board', 'bottom-board'].includes(part.id)) return [2, 0, 1];
   return [2, 1, 0];
@@ -60,7 +60,7 @@ const titles: Partial<Record<Part['category'], () => string>> = {
   backs: m.sheet_cabinet_back, doors: m.sheet_door, fronts: m.sheet_drawer_front, sides: m.sheet_drawer_side,
   subFronts: m.sheet_drawer_sub_front, drawerBacks: m.sheet_drawer_back, bottoms: m.sheet_drawer_bottom,
 };
-const title = (part: Part) => titles[part.category]?.() ?? (part.id.startsWith('side-') ? m.sheet_side_board() : part.name);
+export const title = (part: Part) => titles[part.category]?.() ?? (part.id.startsWith('side-') ? m.sheet_side_board() : part.name);
 
 function transforms(W: number, H: number) {
   return [
@@ -78,18 +78,18 @@ function transforms(W: number, H: number) {
 // Lays the board flat with its longest side horizontal and its grooves facing the viewer.
 // Turning a board over is a 2D reflection, so identical boards always get the same drawing.
 // `mirror` swaps the faces, which gives the drawing of the board's mirror image.
-function canonical(part: Part, mirror = false) {
+export function canonical(part: Part, mirror = false) {
   const [u, v, n] = plane(part);
   const W = part.size[u], H = part.size[v];
   const viewedFace = ((v - u + 3) % 3 === 1) !== mirror ? 'B' : 'A';
-  const rawGrooves: { rect: Rect; depth: number; face: 'A' | 'B' | 'AB' }[] = [];
+  const rawGrooves: { rect: Rect; depth: number; face: 'A' | 'B' | 'AB'; radius?: number }[] = [];
   for (const cut of part.cuts.filter(c => c.groove)) {
     const rect: Rect = [cut.min[u], cut.min[v], cut.max[u], cut.max[v]];
     const depth = cut.max[n] - cut.min[n];
     const face = near(cut.min[n], 0) ? 'A' : 'B';
     const twin = rawGrooves.find(g => g.rect.every((x, i) => near(x, rect[i])) && near(g.depth, depth) && g.face !== face);
     if (twin) twin.face = 'AB';
-    else rawGrooves.push({ rect, depth, face });
+    else rawGrooves.push({ rect, depth, face, radius: cut.radius });
   }
   const cuts = part.cuts.filter(c => !c.groove).map(c => [c.min[u], c.min[v], c.max[u], c.max[v]] as Rect);
   const T = part.size[n];
@@ -98,8 +98,8 @@ function canonical(part: Part, mirror = false) {
     edge: h.axis !== n, n: h.at[n], diameter: h.diameter, depth: h.depth, angle: h.angle,
     face: near(h.depth, T) ? 'AB' : near(h.at[n], 0) ? 'A' : 'B',
   }));
-  const outer: V2[] = part.profile ? part.profile.points.map(([x, z]) => [z, x]) : [[0, 0], [W, 0], [W, H], [0, H]];
-  const holes = part.profileCuts ?? [];
+  const outer: V2[] = part.profile ? flatten(part.profile.points).map(([x, z]) => [z, x]) : [[0, 0], [W, 0], [W, H], [0, H]];
+  const holes = (part.profileCuts ?? []).map(c => flatten(c.points));
   const round = (x: number) => Math.round(x * 1000) / 1000 + 0;
   const pointsKey = (points: V2[]) => points.map(p => p.map(round).join(',')).sort().join(' ');
   const candidates = transforms(W, H).filter(t => t.w >= t.h - eps).map(t => {
@@ -108,7 +108,7 @@ function canonical(part: Part, mirror = false) {
       return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
     };
     const seen = (viewedFace === 'B') !== t.flip ? 'B' : 'A';
-    const grooves = rawGrooves.map(g => ({ rect: rect(g.rect), depth: g.depth, face: (g.face === 'AB' ? 'both' : g.face === seen ? 'near' : 'far') as Face }));
+    const grooves = rawGrooves.map(g => ({ rect: rect(g.rect), depth: g.depth, face: (g.face === 'AB' ? 'both' : g.face === seen ? 'near' : 'far') as Face, radius: g.radius }));
     const faceHoles: FaceHole[] = rawHoles.filter(h => !h.edge).map(h => ({
       at: t.map(h.at), diameter: h.diameter, depth: h.depth, ...h.angle ? { angle: h.angle } : {},
       face: h.face === 'AB' ? 'both' : h.face === seen ? 'near' : 'far',
@@ -129,7 +129,7 @@ function canonical(part: Part, mirror = false) {
       edgeHoles.map(h => [h.side, round(h.along), round(h.entry), round(h.across), h.diameter, round(h.depth)].join(',')).sort(),
     ]);
     const nearHoles = faceHoles.filter(h => h.face === 'near').length;
-    return { geometry, key, score: grooves.filter(g => g.face !== 'far').length * 1000 + nearHoles };
+    return { geometry, map: t.map, key, score: grooves.filter(g => g.face !== 'far').length * 1000 + nearHoles };
   });
   const best = Math.max(...candidates.map(c => c.score));
   return candidates.filter(c => c.score === best).sort((a, b) => a.key < b.key ? -1 : 1)[0];
@@ -151,16 +151,7 @@ export function drawingSheets(api: ManifoldToplevel, parts: Part[]): Sheet[] {
     groups.set(prefix + key, group);
   }
   const sheets = [...groups.values()].map(({ members, mirrored, geometry: g }) => {
-    const { CrossSection } = api;
-    let outline = new CrossSection([g.outer], 'EvenOdd');
-    for (const tool of [...g.holes, ...g.cuts.map(([u0, v0, u1, v1]): V2[] => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]])]) {
-      const section = new CrossSection([tool], 'EvenOdd');
-      const next = outline.subtract(section);
-      outline.delete(); section.delete();
-      outline = next;
-    }
-    const polygons = outline.toPolygons() as V2[][];
-    outline.delete();
+    const polygons = outlinePolygons(api, g);
     const part = members[0];
     const sheet: Sheet = {
       id: part.id, title: title(part), members, mirrored, material: part.material,
@@ -191,6 +182,20 @@ export function drawingSheets(api: ManifoldToplevel, parts: Part[]): Sheet[] {
     if (same.length > 1) sheet.title += ` ${String.fromCharCode(65 + same.indexOf(i))}`;
   });
   return sheets;
+}
+
+// The blank's outline minus its profile cuts and the box cuts, as seen in the drawing.
+export function outlinePolygons(api: ManifoldToplevel, g: { outer: V2[]; holes: V2[][]; cuts: Rect[] }) {
+  let outline = new api.CrossSection([g.outer], 'EvenOdd');
+  for (const tool of [...g.holes, ...g.cuts.map(([u0, v0, u1, v1]): V2[] => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]])]) {
+    const section = new api.CrossSection([tool], 'EvenOdd');
+    const next = outline.subtract(section);
+    outline.delete(); section.delete();
+    outline = next;
+  }
+  const polygons = outline.toPolygons() as V2[][];
+  outline.delete();
+  return polygons;
 }
 
 // ISO 129-1 Cartesian coordinate dimensioning in tabular form: every drilled position has a reference (a letter per
@@ -964,7 +969,9 @@ export function sheetSvg(sheet: Sheet, index: number, total: number): string {
   const blockLine = (x1: number, y1: number, x2: number, y2: number, width = NARROW) => block.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${width}"/>`);
   block.push(`<rect x="${tx}" y="${ty}" width="${PAGE.tableW}" height="${PAGE.tableH}" fill="none" stroke-width="${WIDE}"/>`);
   blockLine(tx, ty + 10, tx + PAGE.tableW, ty + 10);
-  blockText(tx + 2.5, ty + 7.5, sheet.title, 7, ' font-weight="bold"');
+  // Long titles shrink to stay clear of the project name; bold is about 8 % wider than textWidth's regular.
+  const titleRoom = PAGE.tableW - 20 - Math.max(textWidth(m.table_project(), 2.5), textWidth(m.table_units(), 2.5)) - 5;
+  blockText(tx + 2.5, ty + 7.5, sheet.title, Math.min(7, 7 * titleRoom / (1.08 * textWidth(sheet.title, 7))), ' font-weight="bold"');
   blockText(tx + PAGE.tableW - 20, ty + 4.3, m.table_project(), 2.5, ' text-anchor="end"');
   blockText(tx + PAGE.tableW - 20, ty + 8, m.table_units(), 2.5, ' text-anchor="end"');
   // ISO 5456-2 first-angle symbol: a truncated cone and its left-hand view, placed on the right.

@@ -1,5 +1,5 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
-import type { Part, V3 } from './model';
+import { flatten, type Part, type V3 } from './model';
 import type { Axis } from './joinery';
 
 // `toDiameter` tapers it into a cone toward `to`.
@@ -18,7 +18,7 @@ export function makeSolid(api: ManifoldToplevel, part: Part): Manifold {
   const { Manifold: M, CrossSection } = api;
   let solid: Manifold;
   if (part.profile?.plane === 'xz') {
-    const profile = new CrossSection([part.profile.points]);
+    const profile = new CrossSection([flatten(part.profile.points)]);
     const extruded = profile.extrude(part.size[1]);
     const rotated = extruded.rotate([90, 0, 0]);
     solid = rotated.translate([0, part.size[1], 0]);
@@ -26,7 +26,7 @@ export function makeSolid(api: ManifoldToplevel, part: Part): Manifold {
     extruded.delete();
     profile.delete();
   } else if (part.profile) {
-    const profile = new CrossSection([part.profile.points]);
+    const profile = new CrossSection([flatten(part.profile.points)]);
     const extruded = profile.extrude(part.size[0]);
     solid = extruded.warp(v => { const [y, z, x] = [v[0], v[1], v[2]]; v[0] = x; v[1] = y; v[2] = z; });
     extruded.delete();
@@ -40,8 +40,8 @@ export function makeSolid(api: ManifoldToplevel, part: Part): Manifold {
     previous.delete();
     tool.delete();
   };
-  for (const points of part.profileCuts ?? []) {
-    const profile = new CrossSection([points]);
+  for (const { points } of part.profileCuts ?? []) {
+    const profile = new CrossSection([flatten(points)]);
     subtract(profile.extrude(part.size[2]));
     profile.delete();
   }

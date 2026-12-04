@@ -77,8 +77,12 @@ Unless otherwise stated values are always mm. Currently they are placeholders.
      (Dl, Hl-Hw) and (D-Dl, Hl-Hw), in (x, y) coordinates.
    - Rounding leaves material at these corners within the rectangle.
 
-2. Skirting notch: remove rectangle x=0…Ts, y=0…Hs.
-   - Square corners.
+2. Skirting notch: remove rectangle x=0…Ts, y=0…(Hs+Rr).
+   - Round its inner corner (Ts, Hs+Rr) to radius Rr, the router bit radius.
+   - Rounding leaves material at this corner within the rectangle.
+   - The fillet sits above Hs, so the notch's vertical edge is straight for the full Hs
+     and a Ts × Hs skirting board still fits. The Rr gap above the skirting is at the
+     wall side and hidden.
 
 ### Rabbets
 
