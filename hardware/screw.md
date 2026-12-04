@@ -23,7 +23,8 @@ Lengths:
 - 4 × 16: drawer bottoms, T3 + 10 into the rabbet land.
 - 4 × 25: back panel, T3 + 19 into the side boards and board edges.
 - 4 × 35: desk, T2 + 16 into the desk.
-- 4 × 50: middle board ↔ center panel, T1 + 20 into the panel's bottom edge.
+- 4 × 50: center panel, T1 + 20 into its bottom edge from the middle board, T2 + 31 into
+  its top edge from the top board.
 - 4 × 30 pan head with washer: drawer fronts, T2 + 11 into the front. 16 needed.
 
 Constraints:

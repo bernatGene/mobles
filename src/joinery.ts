@@ -89,16 +89,11 @@ export function makeJoinery(p: Params) {
     }
   }
 
-  // Center panel: cams in its left face, bolts into the top board's underside; screwed up from the middle board.
+  // Center panel: screwed down through the top board and up through the middle board into its edges.
+  // The top board is drilled from its underside like its other holes; the countersink on its top face is done by hand.
   for (const x of [Rb + 80, Rb + depth - 80]) {
-    const camAt: V3 = [x, top - T2 - cam.Cb, b];
-    const boltAt: V3 = [x, top - T2, b + cam.Ca];
-    hole('center', camAt, 2, 1, cam.Cbd, cam.Cbh, m.hole_cam());
-    hole('center', boltAt, 1, -1, cam.Ced, cam.Ceh, m.hole_cam_edge());
-    hole('top-board', boltAt, 1, 1, cam.Cnd, cam.Cnh, m.hole_cam_nut());
-    item('center', 'cam', camAt, 2, 1);
-    item('top-board', 'camNut', boltAt, 1, 1);
-    item('top-board', 'camBolt', boltAt, 1, -1);
+    hole('top-board', [x, top - T2, b + half(T1)], 1, 1, screw.Sbd, T2, m.hole_screw());
+    item('top-board', 'screw', [x, top, b + half(T1)], 1, -1, 50);
     screwed('middle-board', [x, middleTop - T1, b + half(T1)], 1, 1, T1, 50);
   }
 

@@ -25,7 +25,7 @@ test('solid viewer loads, inspects, moves, rebuilds and exports', async ({ page 
 
   await page.locator('[data-part="center"]').click();
   await expect(page.locator('#inspect h2')).toHaveText('Center panel');
-  await expect(page.locator('#inspect')).toContainText('Cam housing · Ø12 × 10.5 mm');
+  await expect(page.locator('#inspect')).toContainText('Ø3 × 30 mm');
   await page.locator('#inspect-part').click();
   await expect(page.locator('#visible-count')).toHaveText('1 / 34 visible');
   await page.locator('[data-view="side"]').click();

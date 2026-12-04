@@ -81,7 +81,7 @@ test('hole table rows give the entry point and ISO 15786 designation of each hol
   const sheets = drawingSheets(api, makeParts(defaults));
   const rows = sheets.flatMap(s => s.holeList.map(r => r.cells.map(c => c.join(' / ')).join(' | ')));
   assert.ok(rows.includes('60 | 60 | 0 | Ø9 × 90° / Ø4,5'));
-  assert.ok(rows.includes('461,5 | 80 | 0 | Ø10 × 12'));
+  assert.ok(rows.includes('469,5 | 80 | 0 | Ø4,5'));
   assert.ok(rows.includes('0 | 80 | 7 | Ø8 × 28'));
   assert.ok(rows.includes('28 | 80 | 0 | Ø12 × 10,5'));
   assert.ok(rows.includes('106 | 32 | 0 | Ø3 × 11'));
