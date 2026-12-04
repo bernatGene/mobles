@@ -15,11 +15,11 @@ values and checking the constraints.
 - Rd: drawer member screw holes, from its front end = 24.5, 120.5, 216.5 (Ø4.3), each with
   a 4.6 × 6 adjustment slot; the front one has its slot 9 behind it, at 33.5
 - Rs: screw = Ø4 pan head × 12 (wood), or Ø6.3 euro screw in the cabinet member's round holes
-- Ry: rail centreline from the drawer side's middle = -10
+- Ry: rail centreline from the drawer side's middle = 0
 - Rks: cabinet member slot centre behind the group's round hole = 12 (not dimensioned on
   the drawing; estimated from its detail, measure)
 - Rpd: pilot hole diameter = 3
-- Rph: pilot hole depth = 10
+- Rph: pilot hole depth = 11
 
 Mounting: drawer member front end flush with the drawer side's front end. Cabinet member
 front end flush with the front panel's inner face, D - T2 from the back of the side board.
@@ -30,16 +30,15 @@ Constraints:
 
 - Rt ≤ Rc ≤ Rt + 0.5. Rc = 13 is fine; 12.7 + 0.3 absorbs carcass error without the
   drawer dropping out.
-- Rl ≤ Ddb
-- Rl ≤ D - T2 - 2*T3, so the cabinet member clears the back panel.
+- Rl ≤ Ddb ≤ D - T2 - Rb, so the cabinet member clears the back panel.
 - Screw length ≤ T2 - 3 in the drawer side.
-- Screw length ≤ (T1 - 1)/2 in the center panel, which carries rails on both faces.
-- |Ry| ≥ Cbd/2 + 2 = 8: the front drawer hole at Rd = 24.5 lands on the cam bore
-  (Cb = 28 ± Cbd/2), which leaves only T2 - Cbh = 4.5 of wood under the screw. Ry
-  must also keep the rail clear of the lower dowel (y = (Hd - Dtol)/2 - 25, ends 21 from
-  the front) and inside the side: Rh/2 ≤ (Hd - Dtol)/2 + Ry.
+- Screw length ≤ (T1 - 1)/2 in the center panel, which carries rails on both faces through
+  shared through-pilots.
+- The rail stays inside the side: Rh/2 + |Ry| ≤ Hb/2, i.e. Hb ≥ Rh + 2*|Ry| = 45. With
+  Ry = 0 it is centred, (Hb - Rh)/2 = 12.5 clear above and below. Its screws stay clear
+  of the dowels, which are within 13 of the side's ends.
 - The right column's center-panel rail screws through the slots, Rks behind the round
-  holes, so the center panel's two faces don't share pilots; even aligned, 2 × Rph < T1.
+  holes, so the two columns' through-pilots in the center panel don't coincide.
 
 ## Shape
 
@@ -66,7 +65,7 @@ disconnect lever.
   there, 9 between the front hole pair.
 - Load: 35 kg/pair on Amazon, 30 kg/pair on emuca.com.
 - Not verified: exact travel, screw size (not included, none specified; the site says
-  boards > 16, our drawer sides are 15), holes being on the centreline.
+  boards > 16, our drawer sides are 19), holes being on the centreline.
 - Emuca has no soft-close 45 mm slide at 250; their soft-close and push lines start at 300.
 
 Alternatives:

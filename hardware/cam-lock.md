@@ -15,15 +15,15 @@ values and checking the constraints.
 - Ceh: edge bore depth from the end edge = Cb = 28 (the drawing's 22 reaches the cam bore
   wall; drilling to the cam centre clears the bolt neck)
 - Cnd: receiving hole diameter = 10 (insert nut)
-- Cnh: receiving hole depth in a T1 face = 12
-- Cnf: receiving hole depth in a T2 face = 11 (drawer fronts)
+- Cnh: receiving hole depth = 12, in the side boards (T1) and the top board (T2)
 
-Constraints, with the cam in T2 and the receiving hole in T1:
+Constraints, with the cam in a T2 or T1 board and the receiving hole in T1 or
+T2 (the top board, for the center panel):
 
 - Cbh ≤ T2 - 4
 - Ca + Ced/2 ≤ T2 - 3
 - Cnh ≤ T1 - 8
-- Insert nut length ≤ Cnf ≤ T2 - 4, for drawer fronts
+- Insert nut length ≤ Cnh ≤ T2 - 4
 
 ## Shape
 

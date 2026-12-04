@@ -7,7 +7,7 @@ test('solid viewer loads, inspects, moves, rebuilds and exports', async ({ page 
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
-  await expect(page.locator('#visible-count')).toHaveText('30 / 30 visible');
+  await expect(page.locator('#visible-count')).toHaveText('34 / 34 visible');
   await page.screenshot({ path: testInfo.outputPath('assembled.png') });
   const hardwareOn = await page.locator('canvas').screenshot();
   await page.locator('#hardware').uncheck();
@@ -21,18 +21,18 @@ test('solid viewer loads, inspects, moves, rebuilds and exports', async ({ page 
   expect(joineryOn.equals(hardwareOn)).toBe(false);
   await page.locator('#joinery').uncheck();
   await page.locator('[data-part="door-left"]').click();
-  await expect(page.locator('#inspect')).toContainText('510 mm');
+  await expect(page.locator('#inspect')).toContainText('524 mm');
 
   await page.locator('[data-part="center"]').click();
   await expect(page.locator('#inspect h2')).toHaveText('Center panel');
-  await expect(page.locator('#inspect')).toContainText('Threaded insert · Ø8.5 × 18 mm');
+  await expect(page.locator('#inspect')).toContainText('Cam housing · Ø12 × 10.5 mm');
   await page.locator('#inspect-part').click();
-  await expect(page.locator('#visible-count')).toHaveText('1 / 30 visible');
+  await expect(page.locator('#visible-count')).toHaveText('1 / 34 visible');
   await page.locator('[data-view="side"]').click();
   await page.screenshot({ path: testInfo.outputPath('center-panel.png') });
 
   await page.locator('[data-mode="exploded"]').click();
-  await expect(page.locator('#visible-count')).toHaveText('30 / 30 visible');
+  await expect(page.locator('#visible-count')).toHaveText('34 / 34 visible');
   await page.screenshot({ path: testInfo.outputPath('exploded.png') });
   await page.locator('[data-mode="assembled"]').click();
   await page.locator('[data-view="iso"]').click();
@@ -53,7 +53,7 @@ test('solid viewer loads, inspects, moves, rebuilds and exports', async ({ page 
   await page.screenshot({ path: testInfo.outputPath('open.png') });
 
   await page.locator('[data-category="fronts"]').uncheck();
-  await expect(page.locator('#visible-count')).toHaveText('26 / 30 visible');
+  await expect(page.locator('#visible-count')).toHaveText('30 / 34 visible');
   await page.locator('#show-all').click();
   await page.locator('[data-tab="parameters"]').click();
   await page.locator('[name="L"]').fill('1200');
@@ -67,7 +67,7 @@ test('solid viewer loads, inspects, moves, rebuilds and exports', async ({ page 
   await page.locator('[name="Hd"]').fill('2');
   await page.getByRole('button', { name: 'Apply dimensions' }).click();
   await expect(page.locator('#errors')).not.toBeEmpty();
-  await expect(page.locator('#visible-count')).toHaveText('30 / 30 visible');
+  await expect(page.locator('#visible-count')).toHaveText('34 / 34 visible');
   await page.getByRole('button', { name: 'Reset defaults' }).click();
   await expect(page.locator('#errors')).toBeEmpty();
   expect(errors).toEqual([]);
@@ -80,7 +80,7 @@ test('compact layout keeps the canvas and controls accessible', async ({ page })
   await expect(page.locator('canvas')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('[data-mode="part"]').click();
-  await expect(page.locator('#visible-count')).toHaveText('1 / 30 visible');
+  await expect(page.locator('#visible-count')).toHaveText('1 / 34 visible');
   await page.locator('[data-page="drawings"]').click();
   await expect(page.locator('#drawing-select')).toBeVisible();
   await expect(page.locator('#drawing-pdf')).toBeVisible();
@@ -94,9 +94,9 @@ test('drawings cover all parts and export vector PDFs', async ({ page }, testInf
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
   await page.locator('[data-part="center"]').click();
   await page.locator('[data-page="drawings"]').click();
-  await expect(page.locator('#drawing-select option')).toHaveCount(11);
+  await expect(page.locator('#drawing-select option')).toHaveCount(14);
   await expect(page.locator('#drawing-select')).toHaveValue('center');
-  await expect(page.locator('#drawing-paper')).toContainText('(2:1)');
+  await expect(page.locator('#drawing-paper')).toContainText('Center panel');
   await page.screenshot({ path: testInfo.outputPath('center-drawing.png') });
   const options = await page.locator('#drawing-select option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
   for (const id of options) {
@@ -122,7 +122,7 @@ test('drawings cover all parts and export vector PDFs', async ({ page }, testInf
     const path = testInfo.outputPath(filename);
     await download.saveAs(path);
     const pdf = await PDFDocument.load(await readFile(path));
-    expect(pdf.getPageCount()).toBe(button === '#drawing-set' ? 11 : 1);
+    expect(pdf.getPageCount()).toBe(button === '#drawing-set' ? 14 : 1);
     for (const sheet of pdf.getPages()) {
       const size = [sheet.getWidth(), sheet.getHeight()].map(pt => Math.round(pt / 72 * 25.4)).join('×');
       expect(size).toBe('420×297');
@@ -135,7 +135,7 @@ test('drawings cover all parts and export vector PDFs', async ({ page }, testInf
   await page.getByRole('button', { name: 'Apply dimensions' }).click();
   await page.locator('[data-part="door-left"]').click();
   await page.locator('[data-page="drawings"]').click();
-  await expect(page.locator('#drawing-paper')).toContainText('566,5');
+  await expect(page.locator('#drawing-paper')).toContainText('565,5');
   expect(errors).toEqual([]);
 });
 
@@ -165,13 +165,13 @@ test('Catalan sheets keep their text readable', async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
   await page.locator('[data-page="drawings"]').click();
-  await expect(page.locator('#drawing-select option')).toHaveCount(11);
+  await expect(page.locator('#drawing-select option')).toHaveCount(14);
   const options = await page.locator('#drawing-select option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
   for (const id of options) {
     await page.locator('#drawing-select').selectOption(id);
     await expectReadableSheet(page, id);
   }
-  await page.locator('#drawing-select').selectOption('center');
+  await page.locator('#drawing-select').selectOption('side-left');
   await expect(page.locator('#drawing-paper')).toContainText('(2:1)');
 });
 

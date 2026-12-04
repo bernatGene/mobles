@@ -14,13 +14,14 @@ overwriteGetLocale(() => locale);
 test('sheets cover every instance and merge identical and mirrored boards', () => {
   const parts = makeParts(defaults);
   const sheets = drawingSheets(api, parts);
-  assert.equal(sheets.length, 11);
+  assert.equal(sheets.length, 14);
   assert.deepEqual(sheets.flatMap(s => s.members.map(p => p.id)).sort(), parts.map(p => p.id).sort());
   const side = sheets.find(s => s.members.some(p => p.id === 'side-right'))!;
   assert.deepEqual(side.members.map(p => p.id), ['side-left', 'side-right']);
   assert.equal(side.mirrored.length, 1);
-  assert.equal(sheets.find(s => s.title === 'Drawer front')!.members.length, 4);
-  assert.equal(sheets.find(s => s.id === 'center')!.grooves[0].face, 'both');
+  assert.deepEqual(sheets.filter(s => s.title.startsWith('Drawer front')).map(s => s.members.length), [2, 2]);
+  assert.equal(sheets.find(s => s.title === 'Drawer side')!.members.length, 8);
+  assert.equal(sheets.find(s => s.title === 'Drawer bottom')!.members.length, 4);
   for (const sheet of sheets) {
     assert.ok(sheet.width >= sheet.height, sheet.title);
     assert.ok(sheet.grooves.every(g => g.face !== 'far'), sheet.title);
@@ -61,9 +62,9 @@ test('sheets render in Catalan', () => {
   locale = 'ca';
   try {
     const sheets = drawingSheets(api, makeParts(defaults));
-    const svg = sheetSvg(sheets.find(s => s.id === 'center')!, 0, sheets.length);
-    for (const text of ['Panell central', 'ESCALA', 'GRUIX', '(2:1)']) assert.ok(svg.includes(text), text);
-    assert.ok(sheets.some(s => s.title === 'Frontal de calaix'));
+    const svg = sheetSvg(sheets.find(s => s.id === 'side-left')!, 0, sheets.length);
+    for (const text of ['Lateral', 'ESCALA', 'GRUIX', '(2:1)']) assert.ok(svg.includes(text), text);
+    assert.ok(sheets.some(s => s.title === 'Frontal de calaix A'));
   } finally { locale = 'en'; }
 });
 
@@ -79,11 +80,13 @@ test('every hole appears on its sheet and has a reference with a hole table row'
 test('hole table rows give the entry point and ISO 15786 designation of each hole', () => {
   const sheets = drawingSheets(api, makeParts(defaults));
   const rows = sheets.flatMap(s => s.holeList.map(r => r.cells.map(c => c.join(' / ')).join(' | ')));
-  assert.ok(rows.includes('60 | 60 | 0 | Ø12 × 4 / Ø7'));
-  assert.ok(rows.includes('471 | 80 | 15 | Ø12 × 4 / Ø7'));
-  assert.ok(rows.includes('0 | 80 | 8 | Ø8 × 28'));
-  assert.ok(rows.includes('15 | 40 | 14 | Ø8,5 × 18'));
-  assert.ok(rows.includes('28 | 80 | 15 | Ø12 × 10,5'));
+  assert.ok(rows.includes('60 | 60 | 0 | Ø9 × 90° / Ø4,5'));
+  assert.ok(rows.includes('461,5 | 80 | 0 | Ø10 × 12'));
+  assert.ok(rows.includes('0 | 80 | 7 | Ø8 × 28'));
+  assert.ok(rows.includes('28 | 80 | 0 | Ø12 × 10,5'));
+  assert.ok(rows.includes('106 | 32 | 0 | Ø3 × 11'));
+  assert.ok(rows.includes('60 | 17 | 0 | Ø8'));
+  assert.ok(!sheets.find(s => s.id === 'desk')!.holeList.length);
   const top = sheets.find(s => s.id === 'top-board')!;
   assert.ok(top.holeList.every(r => /^[A-HJ-NPR-Z]+\d*$/.test(r.ref)));
   assert.equal(new Set(top.holeList.map(r => r.cells[3].join())).size, new Set(top.holeList.map(r => r.ref.replace(/\d+$/, ''))).size);
@@ -148,7 +151,7 @@ export function collisions(svg: string) {
 const variants = [
   defaults,
   { ...defaults, L: 1400, D: 420, Hd: 140 },
-  { ...defaults, L: 700, D: 250, H: 700 },
+  { ...defaults, L: 700, D: 280, H: 700 },
   { ...defaults, Dl: 45, Dtol: 4, L: 1200 },
   { ...defaults, H: 1100, Hd: 160, T1: 25 },
 ];

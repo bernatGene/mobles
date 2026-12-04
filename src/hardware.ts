@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Params, Part } from './model';
-import { hinge, kindNames, rail, shapes, type JointItem, type Kind } from './joinery';
+import { hinge, kindNames, rail, segments, type JointItem, type Kind } from './joinery';
 
 export type CosmeticHardware = {
   attached: THREE.Group;
@@ -110,7 +110,7 @@ export function disposeHardware(hardware: CosmeticHardware) {
 }
 
 const jointColors: Record<Kind, string> = {
-  cam: '#b7bec0', camNut: '#f1efe8', camBolt: '#7d8588', dowel: '#e2c089', drawerDowel: '#e2c089', insert: '#c8a443', bolt: '#2b2d2f',
+  cam: '#b7bec0', camNut: '#f1efe8', camBolt: '#7d8588', dowel: '#e2c089', drawerDowel: '#e2c089', screw: '#2b2d2f',
 };
 
 export function makeJoinery(part: Part, items: JointItem[]) {
@@ -121,7 +121,7 @@ export function makeJoinery(part: Part, items: JointItem[]) {
     if (!materials.has(item.kind)) materials.set(item.kind, new THREE.MeshStandardMaterial({
       color: jointColors[item.kind], metalness: item.kind === 'dowel' || item.kind === 'drawerDowel' || item.kind === 'camNut' ? 0 : 0.6, roughness: 0.4,
     }));
-    for (const { diameter, from, to } of shapes[item.kind]) {
+    for (const { diameter, from, to } of segments(item)) {
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(diameter / 2, diameter / 2, to - from, 24), materials.get(item.kind));
       const center = item.at.map((v, i) => v - part.origin[i]);
       center[item.axis] += item.dir * (from + to) / 2;

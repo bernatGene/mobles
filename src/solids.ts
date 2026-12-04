@@ -2,8 +2,9 @@ import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { Part, V3 } from './model';
 import type { Axis } from './joinery';
 
-export function makeCylinder(api: ManifoldToplevel, at: V3, axis: Axis, from: number, to: number, diameter: number): Manifold {
-  const cylinder = api.Manifold.cylinder(to - from, diameter / 2, diameter / 2, 48);
+// `toDiameter` tapers it into a cone toward `to`.
+export function makeCylinder(api: ManifoldToplevel, at: V3, axis: Axis, from: number, to: number, diameter: number, toDiameter = diameter): Manifold {
+  const cylinder = api.Manifold.cylinder(to - from, diameter / 2, toDiameter / 2, 48);
   const rotated = axis === 2 ? cylinder : cylinder.rotate(axis ? [-90, 0, 0] : [0, 90, 0]);
   const start = [...at] as V3;
   start[axis] += from;
@@ -16,12 +17,18 @@ export function makeCylinder(api: ManifoldToplevel, at: V3, axis: Axis, from: nu
 export function makeSolid(api: ManifoldToplevel, part: Part): Manifold {
   const { Manifold: M, CrossSection } = api;
   let solid: Manifold;
-  if (part.profile) {
+  if (part.profile?.plane === 'xz') {
     const profile = new CrossSection([part.profile.points]);
     const extruded = profile.extrude(part.size[1]);
     const rotated = extruded.rotate([90, 0, 0]);
     solid = rotated.translate([0, part.size[1], 0]);
     rotated.delete();
+    extruded.delete();
+    profile.delete();
+  } else if (part.profile) {
+    const profile = new CrossSection([part.profile.points]);
+    const extruded = profile.extrude(part.size[0]);
+    solid = extruded.warp(v => { const [y, z, x] = [v[0], v[1], v[2]]; v[0] = x; v[1] = y; v[2] = z; });
     extruded.delete();
     profile.delete();
   } else {
@@ -47,7 +54,9 @@ export function makeSolid(api: ManifoldToplevel, part: Part): Manifold {
   }
   for (const hole of part.holes ?? []) {
     const end = hole.dir * hole.depth;
-    subtract(makeCylinder(api, hole.at, hole.axis, Math.min(0, end) - 0.01, Math.max(0, end) + 0.01, hole.diameter));
+    const inner = hole.angle ? hole.diameter - 2 * hole.depth * Math.tan(hole.angle * Math.PI / 360) : hole.diameter;
+    const [low, high] = hole.dir > 0 ? [hole.diameter, inner] : [inner, hole.diameter];
+    subtract(makeCylinder(api, hole.at, hole.axis, Math.min(0, end) - 0.01, Math.max(0, end) + 0.01, low, high));
   }
   return solid;
 }

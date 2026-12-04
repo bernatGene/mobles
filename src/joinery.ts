@@ -1,17 +1,18 @@
-import { dimensions, type Params, type V3 } from './model';
+import { dimensions, drawerBodyY, type Params, type V3 } from './model';
 import { m } from './paraglide/messages.js';
 
-export const cam = { Cbd: 12, Cbh: 10.5, Cb: 28, Ca: 7, Ced: 8, Ceh: 28, Cnd: 10, Cnh: 12, Cnf: 11 };
+export const cam = { Cbd: 12, Cbh: 10.5, Cb: 28, Ca: 7, Ced: 8, Ceh: 28, Cnd: 10, Cnh: 12 };
 export const dowel = { Wd: 8, Wh: 21, Wf: 11 };
-export const insert = { Id: 8.5, Ih: 18, Ibd: 7, Icd: 12, Ich: 4 };
-export const hinge = { Hcd: 35, Hch: 11.5, Hce: 23, Hy: 80, Hwl: 65, Hss: 52, Hsx: 9, Hml: 54, Hps: 32, Hpx: 37, Hpd: 3, Hph: 10 };
-export const rail = { Rl: 250, Rh: 45, Rt: 12.7, Rk: [35, 67, 163], Rd: [24.5, 120.5, 216.5], Ry: -10, Rks: 12, Rpd: 3, Rph: 10 };
+export const screw = { Sd: 4, Sbd: 4.5, Sad: 8, Skd: 9, Ska: 90, Shd: 8, Spd: 3, Spf: 11, Ss: 200 };
+export const hinge = { Hcd: 35, Hch: 11.5, Hce: 23, Hy: 80, Hwl: 65, Hss: 52, Hsx: 9, Hml: 54, Hps: 32, Hpx: 37, Hpd: 3, Hph: 11 };
+export const rail = { Rl: 250, Rh: 45, Rt: 12.7, Rk: [35, 67, 163], Rd: [24.5, 120.5, 216.5], Ry: 0, Rks: 12, Rpd: 3, Rph: 11 };
 
 export type Axis = 0 | 1 | 2;
-export type Hole = { part: string; at: V3; axis: Axis; dir: number; diameter: number; depth: number; label: string };
+// `angle` makes a countersink: `diameter` at the entry, narrowing at that included angle over `depth`.
+export type Hole = { part: string; at: V3; axis: Axis; dir: number; diameter: number; depth: number; label: string; angle?: number };
 export type Kind = keyof typeof shapes;
 export type Segment = { diameter: number; from: number; to: number };
-export type JointItem = { part: string; kind: Kind; at: V3; axis: Axis; dir: number };
+export type JointItem = { part: string; kind: Kind; at: V3; axis: Axis; dir: number; length?: number };
 
 // Coaxial cylinders, positioned along the item's direction from its reference point.
 export const shapes = {
@@ -23,48 +24,64 @@ export const shapes = {
   ],
   dowel: [{ diameter: 8, from: -20, to: 20 }],
   drawerDowel: [{ diameter: 8, from: -20, to: 10 }],
-  insert: [{ diameter: 10.5, from: 0, to: 15 }],
-  bolt: [{ diameter: 10.5, from: insert.Ich - 3.3, to: insert.Ich }, { diameter: 6, from: insert.Ich, to: insert.Ich + 25 }],
+  screw: [{ diameter: screw.Shd, from: 0, to: 2 }, { diameter: screw.Sd, from: 0, to: 30 }],
 } satisfies Record<string, Segment[]>;
+
+export const segments = (item: JointItem): Segment[] => item.kind === 'screw' && item.length
+  ? [shapes.screw[0], { ...shapes.screw[1], to: item.length }]
+  : shapes[item.kind];
 
 export const kindNames = (): Record<Kind, string> => ({
   cam: m.hw_cam(), camNut: m.hw_cam_nut(), camBolt: m.hw_cam_bolt(),
-  dowel: m.hw_dowel(), drawerDowel: m.hw_dowel(), insert: m.hw_insert(), bolt: m.hw_bolt(),
+  dowel: m.hw_dowel(), drawerDowel: m.hw_dowel(), screw: m.hw_screw(),
 });
 
+// Whole-millimetre points from a to b, at most `step` apart.
+const spread = (a: number, b: number, step = screw.Ss) => {
+  const n = Math.max(1, Math.ceil((b - a) / step));
+  return Array.from({ length: n + 1 }, (_, i) => Math.round(a + (b - a) * i / n));
+};
+
 export function makeJoinery(p: Params) {
-  const { H, D, L, T1, T2, T3, Hl, Dl, Hd, Rc, Bc, Dtol } = p;
-  const { Wdb, Ddb, drawerHeight: h, doorHeight } = dimensions(p);
+  const { H, D, L, T1, T2, T3, Hl, Rb, Rz, Rc, Dtol, Ddb } = p;
+  const { Wdb, bodyHeight: h, doorHeight, middleTop } = dimensions(p);
   const holes: Hole[] = [];
   const items: JointItem[] = [];
-  const hole = (part: string, at: V3, axis: Axis, dir: number, diameter: number, depth: number, label: string) =>
-    holes.push({ part, at, axis, dir, diameter, depth, label });
-  const item = (part: string, kind: Kind, at: V3, axis: Axis, dir: number) => items.push({ part, kind, at, axis, dir });
+  const hole = (part: string, at: V3, axis: Axis, dir: number, diameter: number, depth: number, label: string, angle?: number) =>
+    holes.push({ part, at, axis, dir, diameter, depth, label, ...angle ? { angle } : {} });
+  const item = (part: string, kind: Kind, at: V3, axis: Axis, dir: number, length?: number) =>
+    items.push({ part, kind, at, axis, dir, ...length ? { length } : {} });
   // Centred holes snap to whole millimetres; half a millimetre off-centre keeps the hardware constraints.
   const half = (size: number) => Math.floor(size / 2);
+  const top = H - T1;
+  const b = (L - T1) / 2;
+  const depth = D - T2 - Rb;
 
-  for (const top of [false, true]) {
-    const board = top ? 'top-board' : 'bottom-board';
-    const y0 = top ? H - T1 - T2 : Hl;
-    const d = top ? D : D - T2;
-    const face = top ? y0 + T2 : y0;
-    const inward = top ? -1 : 1;
-    const boltY = face + inward * cam.Ca;
+  // Countersunk clearance hole through `thickness`, entering at `at` along `dir`, and its screw.
+  const screwed = (part: string, at: V3, axis: Axis, dir: number, thickness: number, length: number) => {
+    hole(part, at, axis, dir, screw.Skd, (screw.Skd - screw.Sbd) / 2 / Math.tan(screw.Ska * Math.PI / 360), m.hole_countersink(), screw.Ska);
+    hole(part, at, axis, dir, screw.Sbd, thickness, m.hole_screw());
+    item(part, 'screw', at, axis, dir, length);
+  };
+
+  // Cam locks between the side boards and the horizontal boards, cams in each board's underside.
+  for (const [board, y0, t] of [['bottom-board', Hl, T1], ['middle-board', middleTop - T1, T1], ['top-board', top - T2, T2]] as const) {
+    const boltY = y0 + cam.Ca;
     for (const right of [false, true]) {
       const side = right ? 'side-right' : 'side-left';
       const z = right ? L - T1 : T1;
       const into = right ? -1 : 1;
-      for (const x of [80, d - 80]) {
-        const camAt: V3 = [x, face, z + into * cam.Cb];
-        hole(board, camAt, 1, inward, cam.Cbd, cam.Cbh, m.hole_cam());
+      for (const x of [Rb + 80, Rb + depth - 80]) {
+        const camAt: V3 = [x, y0, z + into * cam.Cb];
+        hole(board, camAt, 1, 1, cam.Cbd, cam.Cbh, m.hole_cam());
         hole(board, [x, boltY, z], 2, into, cam.Ced, cam.Ceh, m.hole_cam_edge());
         hole(side, [x, boltY, z], 2, -into, cam.Cnd, cam.Cnh, m.hole_cam_nut());
-        item(board, 'cam', camAt, 1, inward);
+        item(board, 'cam', camAt, 1, 1);
         item(side, 'camNut', [x, boltY, z], 2, -into);
         item(side, 'camBolt', [x, boltY, z], 2, into);
       }
-      for (const x of [40, Math.round(d / 2), d - 40]) {
-        const at: V3 = [x, y0 + half(T2), z];
+      for (const x of [Rb + 40, Rb + Math.round(depth / 2), Rb + depth - 40]) {
+        const at: V3 = [x, y0 + half(t), z];
         hole(board, at, 2, into, dowel.Wd, dowel.Wh, m.hole_dowel());
         hole(side, at, 2, -into, dowel.Wd, dowel.Wh, m.hole_dowel());
         item(board, 'dowel', at, 2, into);
@@ -72,24 +89,33 @@ export function makeJoinery(p: Params) {
     }
   }
 
-  // Insert in a T1 part at the interface y, bolt from the top board's far face.
-  const bolted = (part: string, y: number, dir: number, x: number, z: number) => {
-    const far: V3 = [x, y - dir * T2, z];
-    hole(part, [x, y, z], 1, dir, insert.Id, insert.Ih, m.hole_insert());
-    hole('top-board', [x, y, z], 1, -dir, insert.Ibd, T2, m.hole_bolt());
-    hole('top-board', far, 1, dir, insert.Icd, insert.Ich, m.hole_counterbore());
-    item(part, 'insert', [x, y, z], 1, dir);
-    item('top-board', 'bolt', far, 1, dir);
-  };
-  const Lt = L - 2 * T1;
-  for (const [x, z] of [[60, 60], [D - 60, 60], [60, Lt - 60], [D - 60, Lt - 60]]) bolted('desk', H - T1, 1, x, T1 + z);
-  for (const x of [Dl + 40, D - T2 - 40]) bolted('center', H - T1 - T2, -1, x, (L - T1) / 2 + half(T1));
-  // No counterbore: Ø12 wouldn't clear the notch edge. The head sits on the hidden underside.
-  const bearing: V3 = [Dl - 13, Hl + T2, (L - T1) / 2 + half(T1)];
-  hole('center', bearing, 1, 1, insert.Id, insert.Ih, m.hole_insert());
-  hole('bottom-board', bearing, 1, -1, insert.Ibd, T2, m.hole_bolt());
-  item('center', 'insert', bearing, 1, 1);
-  item('bottom-board', 'bolt', [Dl - 13, Hl - insert.Ich, bearing[2]], 1, 1);
+  // Center panel: cams in its left face, bolts into the top board's underside; screwed up from the middle board.
+  for (const x of [Rb + 80, Rb + depth - 80]) {
+    const camAt: V3 = [x, top - T2 - cam.Cb, b];
+    const boltAt: V3 = [x, top - T2, b + cam.Ca];
+    hole('center', camAt, 2, 1, cam.Cbd, cam.Cbh, m.hole_cam());
+    hole('center', boltAt, 1, -1, cam.Ced, cam.Ceh, m.hole_cam_edge());
+    hole('top-board', boltAt, 1, 1, cam.Cnd, cam.Cnh, m.hole_cam_nut());
+    item('center', 'cam', camAt, 2, 1);
+    item('top-board', 'camNut', boltAt, 1, 1);
+    item('top-board', 'camBolt', boltAt, 1, -1);
+    screwed('middle-board', [x, middleTop - T1, b + half(T1)], 1, 1, T1, 50);
+  }
+
+  // Desk: screwed up through the top board, stopping inside the desk; pilots drilled at assembly.
+  for (const x of [Rb + 60, Rb + depth - 60]) {
+    for (const z of [T1 + 60, L - T1 - 60]) {
+      screwed('top-board', [x, top - T2, z], 1, 1, T2, 35);
+    }
+  }
+
+  // Back panel, screwed from the wall side into the rabbet shoulders and the boards' back edges.
+  const backScrew = (y: number, z: number) => screwed('back', [Rb - T3, y, z], 0, 1, T3, 25);
+  for (const z of [T1 - Rz / 2, L - T1 + Rz / 2]) for (const y of spread(Hl + 40, top - 40)) backScrew(y, z);
+  for (const y of [Hl + half(T1), middleTop - T1 + half(T1), top - T2 + half(T2)]) {
+    for (const z of spread(T1 + 40, L - T1 - 40)) backScrew(y, z);
+  }
+  for (const y of spread(middleTop + 30, top - T2 - 30)) backScrew(y, b + half(T1));
 
   // Cup in the door's back face, mounting plate on the side board's inner face, 37 behind the inset door.
   for (const right of [false, true]) {
@@ -112,44 +138,52 @@ export function makeJoinery(p: Params) {
     hole(facePart, at, axis, dir, dowel.Wd, dowel.Wf, m.hole_dowel());
     item(edgePart, 'drawerDowel', at, axis, dir);
   };
+  const frontX = D - T2;
+  const bodyX = frontX - Ddb;
   for (let column = 0; column < 2; column++) {
     const bodyZ = (column ? (L + T1) / 2 : T1) + Rc;
-    const bodyX = 2 * T3 + Bc;
     for (let row = 0; row < 2; row++) {
       const id = `drawer-${column ? 'right' : 'left'}-${row ? 'lower' : 'upper'}`;
-      const y = H - T1 - T2 - (row + 1) * Hd;
-      const camY = y + half(h);
-      const frontX = bodyX + Ddb;
-      for (const index of [0, 1]) {
-        const side = `${id}-side-${index}`;
-        const inner = bodyZ + (index ? Wdb - T2 : T2);
-        const inward = index ? 1 : -1;
-        const camAt: V3 = [frontX - cam.Cb, camY, inner];
-        const boltAt: V3 = [frontX, camY, inner + inward * cam.Ca];
-        hole(side, camAt, 2, inward, cam.Cbd, cam.Cbh, m.hole_cam());
-        hole(side, boltAt, 0, -1, cam.Ced, cam.Ceh, m.hole_cam_edge());
-        hole(`${id}-front`, boltAt, 0, 1, cam.Cnd, cam.Cnf, m.hole_cam_nut());
-        item(side, 'cam', camAt, 2, inward);
-        item(`${id}-front`, 'camNut', boltAt, 0, 1);
-        item(`${id}-front`, 'camBolt', boltAt, 0, -1);
-      }
+      const y = drawerBodyY(p, row);
       const walls = column ? ['center', 'side-right'] : ['side-left', 'center'];
       for (const index of [0, 1]) {
         const railY = y + half(h) + rail.Ry;
-        // The right column's center rail uses its slots, Rks behind the round holes, so the center panel's two faces don't share pilots.
+        // The right column's center rail uses its slots, Rks behind the round holes, so both columns' pilots go through the center panel apart.
         const slot = column && !index ? rail.Rks : 0;
         const outer = bodyZ + (index ? Wdb : 0);
         const out = index ? 1 : -1;
-        // Drawer pilots snap to whole millimetres, toward the back; the rail's slots take up the half.
-        for (const d of rail.Rd) hole(`${id}-side-${index}`, [Math.floor(frontX - d), railY, outer], 2, -out, rail.Rpd, rail.Rph, m.hole_pilot());
-        for (const k of rail.Rk) hole(walls[index], [frontX - k - slot, railY, outer + out * Rc], 2, out, rail.Rpd, rail.Rph, m.hole_pilot());
-      }
-      for (const dy of [half(h) - 25, half(h) + 25]) {
-        for (const index of [0, 1]) {
-          const sideZ = bodyZ + (index ? Wdb - half(T2) : half(T2));
-          glued(`${id}-side-${index}`, `${id}-front`, [bodyX + Ddb, y + dy, sideZ], 0, 1);
-          glued(`${id}-back`, `${id}-side-${index}`, [bodyX + half(T2), y + dy, bodyZ + (index ? Wdb - T2 : T2)], 2, index ? 1 : -1);
+        // Drawer pilots go through the side from its inner face, snapped to whole millimetres toward the back.
+        for (const d of rail.Rd) hole(`${id}-side-${index}`, [Math.floor(frontX - d), railY, outer - out * T2], 2, out, rail.Rpd, T2, m.hole_pilot());
+        for (const k of rail.Rk) {
+          const x = frontX - k - slot;
+          if (walls[index] === 'center') hole('center', [x, railY, b], 2, 1, rail.Rpd, T1, m.hole_pilot());
+          else hole(walls[index], [x, railY, outer + out * Rc], 2, out, rail.Rpd, rail.Rph, m.hole_pilot());
         }
+      }
+      const wallY = y + T3 + half(h - T3);
+      for (const dy of [-20, 20]) {
+        for (const index of [0, 1]) {
+          const sideZ = bodyZ + (index ? Wdb - T2 : T2);
+          glued(`${id}-back`, `${id}-side-${index}`, [bodyX + half(T2), wallY + dy, sideZ], 2, index ? 1 : -1);
+          glued(`${id}-sub-front`, `${id}-side-${index}`, [frontX - T2 + half(T2), wallY + dy, sideZ], 2, index ? 1 : -1);
+        }
+      }
+      // Front screwed on from inside the box; the oversized holes let it be aligned after the rails are fitted.
+      for (const dy of [-15, 15]) {
+        for (const z of [bodyZ + T2 + 60, bodyZ + Wdb - T2 - 60]) {
+          const at: V3 = [frontX - T2, wallY + dy, z];
+          hole(`${id}-sub-front`, at, 0, 1, screw.Sad, T2, m.hole_screw());
+          hole(`${id}-front`, [frontX, wallY + dy, z], 0, 1, screw.Spd, screw.Spf, m.hole_pilot());
+          item(`${id}-sub-front`, 'screw', at, 0, 1, 30);
+        }
+      }
+      // Bottom screwed up into the side rabbets and the bottom edges of the back and sub-front, which sit on it.
+      const bottom = `${id}-bottom`;
+      for (const z of [bodyZ + T2 - Rz / 2, bodyZ + Wdb - T2 + Rz / 2]) {
+        for (const x of spread(40, Ddb - 40)) screwed(bottom, [bodyX + x, y, z], 1, 1, T3, 16);
+      }
+      for (const x of [bodyX + half(T2), frontX - T2 + half(T2)]) {
+        for (const z of spread(40, Wdb - 2 * T2 - 40)) screwed(bottom, [x, y, bodyZ + T2 + z], 1, 1, T3, 16);
       }
     }
   }

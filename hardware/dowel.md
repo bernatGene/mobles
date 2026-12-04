@@ -25,7 +25,7 @@ Constraints, centred in a T2 edge:
 ## Product
 
 - Carcass: Ø8 × 40, glued in the T2 board only, so the joint can still be knocked down.
-  Needed: 12, plus spares.
+  Needed: 18, plus spares.
 - Drawers: Ø8 × 30, glued on both sides. Needed: 32, plus spares.
 - Source: Obramat (Bricomart), 8x40 mm in packs of 40
   ([10742543](https://www.obramat.es/productos/espiga-de-madera-para-ensamblar-8x40mm-40uds-10742543.html))

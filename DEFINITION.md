@@ -14,6 +14,9 @@ Touching faces are assumed joined. Hinges, rails, handles and joinery details no
 covered under Joinery are deferred; assume hardware fits the specified clearances and
 tolerances.
 
+Every part is machined from a single face: rabbets, blind holes and through holes all
+enter from the same face. Holes in edges are the exception; they are drilled by hand.
+
 # Variables
 
 Unless otherwise stated values are always mm. Currently they are placeholders.
@@ -21,11 +24,10 @@ Unless otherwise stated values are always mm. Currently they are placeholders.
 - H: height = 950
 - D: depth = 300
 - L: length = 999
-- T1: thickness material 1 = 29
-- T2: thickness material 2 = 15
-- T3: thickness material 3 = 3
+- T1: thickness material 1 = 30
+- T2: thickness material 2 = 19
+- T3: thickness material 3 = 6
 - Ts: thickness skirting board = 20
-- Tg: groove depth = 3
 - R: rounding radius = 20
 - Hs: height skirting board = 90
 - Hl: height of the bottom board (underside) = 190
@@ -35,13 +37,26 @@ Unless otherwise stated values are always mm. Currently they are placeholders.
 - Oh: overhang = 10
 - Dtol: door and drawer-front tolerance = 3
 - Rc: drawer rail clearance per side = 13
-- Bc: drawer clearance from the cabinet back panel = 5
+- Rb: back rabbet depth in x = 8
+- Rz: rabbet width, the land the screws go into = 14
+- Rr: router bit radius = 4
+- Lp: overlap of the lower drawer fronts on the middle board = 15
+- Cm: clearance between the drawer bodies and the middle and top boards = 5
+- Cv: gap between the upper and lower drawer bodies = 10
+- Ddb: drawer body depth, excluding the front = 250
 
-## Derived drawer dimensions
+## Derived dimensions
 
 - Wdf: drawer-front width = (L - 2*T1 - 3*Dtol)/2
 - Wdb: drawer-body outside width = (L - 3*T1)/2 - 2*Rc
-- Ddb: drawer-body depth, excluding the front = D - T2 - 2*T3 - Bc
+- Hf: drawer-front height = Hd - Dtol
+- Hb: drawer-body height = Hd - Lp - Cm - Cv
+- Ym: middle board top = H - T1 - 2*Hd + Lp
+- Hc: center panel height = H - T1 - T2 - Ym
+- Hdoor: door height = Ym - Lp - Hl - 2*Dtol
+- Hback: back panel height = H - T1 - Hl
+- Wback: back panel width = L - 2*(T1 - Rz)
+- Cb: back panel chamfer = Rz + Rr
 
 # Parts
 
@@ -65,36 +80,26 @@ Unless otherwise stated values are always mm. Currently they are placeholders.
 2. Skirting notch: remove rectangle x=0…Ts, y=0…Hs.
    - Square corners.
 
-### Grooves
+### Rabbets
 
-1. Back panel: rectangle x=T3…2*T3, y=Hs…(H-T1-T2+Tg).
-   - Depth Tg into the inward-facing face.
-   - Open at the bottom (through the skirting notch) so the back panel slides in from below.
+1. Back panel: rectangle x=0…Rb, y=Hl…(H-T1).
+   - Depth Rz into the inward-facing face, leaving T1 - Rz at the outer face.
+   - Open at the back edge and the top; it stops at the bottom board's underside, where
+     the router leaves radius Rr.
 
-## Top/Bottom board
+## Bottom, middle and top boards
 
-- count = 2
-- thick = T2
-- side x = D (top board), D - T2 (bottom board)
+- count = 1 each
+- thick = T1 (bottom and middle), T2 (top)
+- side x = D - T2 - Rb
 - side z = L - 2*T1
+- Between the side boards, from x = Rb to D - T2: the back edge meets the back panel,
+  the front edge is set back T2 so doors and drawer fronts close against it.
+- Underside at y = Hl (bottom), Ym - T1 (middle), H - T1 - T2 (top).
+- No cuts.
 
-### Cuts
-
-1. Top board: remove rectangle x=0…Dl, z=(L-3*T1)/2…(L-T1)/2.
-   - Square corners.
-
-2. Bottom board: remove rectangle x=0…Dl/2, z=(L-3*T1)/2…(L-T1)/2.
-   - Square corners.
-
-### Grooves
-
-On the top board's bottom face and the bottom board's top face:
-
-1. Back panel: rectangle x=T3…2*T3, z=0…(L-3*T1)/2.
-   - Depth Tg.
-
-2. Back panel: rectangle x=T3…2*T3, z=(L-T1)/2…(L-2*T1).
-   - Depth Tg.
+The middle board's front edge takes the lower drawer fronts on its upper Lp and the doors
+on the rest, less Dtol. The top board's front edge takes the upper drawer fronts.
 
 ## Top Desk
 
@@ -108,192 +113,147 @@ On the top board's bottom face and the bottom board's top face:
 
 - count = 1
 - thick = T1
-- side y = H - Hl - T1
-- side x = D - T2
-
-### Cuts
-
-1. Bottom tab: remove rectangle x=Dl/2…(D-T2), y=0…T2.
-   - Square corners.
-
-2. Narrow section: remove rectangle x=Dl…(D-T2), y=T2…(H-Hl-T1-T2-2*Hd).
-   - Square corners.
-
-3. Top tab: remove rectangle x=Dl…(D-T2), y=(H-Hl-T1-T2)…(H-Hl-T1).
-   - Square corners.
-
-### Grooves
-
-1. Back panels: rectangle x=T3…2*T3, y=0…(H-Hl-T1-T2+Tg).
-   - Depth Tg into each of the two faces.
-   - Open at the bottom so the back panels slide in from below.
+- side y = Hc, from the middle board's top to the top board's underside
+- side x = D - T2 - Rb, from x = Rb
+- No cuts.
 
 ## Back panel
 
-- count = 2
+- count = 1
 - thick = T3
-- side y = H - Hl - T1 - 2*T2 + 2*Tg
-- side z = (L - 3*T1)/2 + 2*Tg
+- side y = Hback, from y = Hl
+- side z = Wback, from z = T1 - Rz
+- At x = Rb - T3…Rb, in the side boards' rabbets, against the back edges of the
+  horizontal boards and the center panel.
+- Chamfer the two bottom corners Cb × 45°, so they clear the rounded ends of the rabbets.
 
 ## Door
 
 - count = 2
 - thick = T2
-- side y = H - Hl - T1 - T2 - 2*Hd - 2*Dtol
-- side z = (L - 2*T1 - 3*Dtol)/2
+- side y = Hdoor
+- side z = Wdf
 - Inset beneath the drawers, hinged on the side boards.
-- Extend downward over the bottom board. Gap Dtol at each side board, between the doors,
-  above the bottom board's underside and below the drawers.
+- Covers the bottom board's front edge and closes against the middle board's. Gap Dtol at
+  each side board, between the doors, above the bottom board's underside and below the
+  drawer fronts.
 
 ## Drawers
 
-Four drawers with identical bodies and mirrored left/right front grooves, arranged
-in two columns and two rows. Left is the z-start column; right is the z-end column.
-Each front is aligned with the bottom of its Hd-high row, leaving Dtol above,
-and covers the rail clearances and half the center panel. Gaps are Dtol at the
-side boards, between columns, below the top board, between rows and above the doors.
+Four drawers with identical bodies, arranged in two columns and two rows. Left is the
+z-start column; right is the z-end column. All four fronts are the same size and cover the
+rail clearances and half the center panel. Gaps are Dtol at the side boards, between
+columns, below the desk, between rows and above the doors.
 
-Side panels butt against the inside face of the front. The back fits between the
-sides, flush with their rear ends. All four walls have aligned top and bottom edges.
-The body has clearance Rc per side for rails and Bc from the cabinet back panel.
+- Upper fronts: from H - T1 - Hd to H - T1 - Dtol. They lip up over the top board, and
+  their bodies sit on the bottom edge of the front.
+- Lower fronts: from H - T1 - 2*Hd to H - T1 - Hd - Dtol. They lip down Lp over the middle
+  board, and their bodies sit Cm above it.
+- Bodies are Cv apart vertically and at least Cm below the top board.
+
+Each body is a four-sided box: the back and the sub-front fit between the sides, flush
+with their rear and front ends, and sit on the bottom. The bottom runs the full length of
+the sides in their rabbets, so it fills them end to end and only its edge shows at the
+back. The front is
+screwed onto the sub-front from inside the box. The body has clearance Rc per side for
+rails and starts at the front's inner face, x = D - T2, running Ddb toward the wall.
 
 ### Front panel
 
-- count = 4 (2 left, 2 right)
+- count = 4
 - thick = T2
-- side y = Hd - Dtol
+- side y = Hf
 - side z = Wdf
-
-#### Grooves
-
-1. Left fronts: rectangle y=T3…2*T3,
-   z=(Rc-Dtol+T2-Tg)…(Rc-Dtol+Wdb-T2+Tg).
-   - Depth Tg into the wall-facing face.
-
-2. Right fronts: rectangle y=T3…2*T3,
-   z=(Wdf-Rc+Dtol-Wdb+T2-Tg)…(Wdf-Rc+Dtol-T2+Tg).
-   - Depth Tg into the wall-facing face.
+- No cuts.
 
 ### Side panel
 
 - count = 8 (2 per drawer)
 - thick = T2
-- side y = Hd - Dtol
+- side y = Hb
 - side x = Ddb
 
-#### Grooves
+#### Rabbets
 
-1. Bottom panel: rectangle x=(T2-Tg)…Ddb, y=T3…2*T3.
-   - Depth Tg into the inward-facing face.
+1. Bottom panel: rectangle x=0…Ddb, y=0…T3.
+   - Depth Rz into the inward-facing face.
 
-### Back panel
+### Sub-front and back panels
 
-- count = 4
+- count = 4 each
 - thick = T2
-- side y = Hd - Dtol
+- side y = Hb - T3, from y = T3
 - side z = Wdb - 2*T2
-
-#### Grooves
-
-1. Bottom panel: rectangle y=T3…2*T3, z=0…(Wdb-2*T2).
-   - Depth Tg into the front-facing face.
+- No cuts.
 
 ### Bottom panel
 
 - count = 4
 - thick = T3
-- side x = Ddb - T2 + 2*Tg
-- side z = Wdb - 2*T2 + 2*Tg
+- side x = Ddb
+- side z = Wdb - 2*T2 + 2*Rz
 
-# Joinery (tentative)
+# Joinery
 
-Joints visible from outside use cam locks plus wood dowels. Inner joints use threaded
-inserts in T1 with bolts through T2, heads recessed. Carcass joints can be taken apart;
-drawer boxes are glued, with cams at the fronts.
+Cam locks join the side boards to the horizontal boards and the center panel to the top
+board. Everything else is screwed, with one screw size and countersunk clearance holes.
+Pilot holes for screws into edges are drilled through the clearance holes at assembly.
+Drawer boxes are glued; the fronts are screwed on.
 
-## Cam lock: side board ↔ top/bottom board
+## Cam lock: side board ↔ bottom, middle and top boards
 
-- count = 4 joints, 2 cams and 3 dowels each
-- The T2 board's end edge butts into the T1 side's inner face, so the cam housing goes
-  in the T2 board and the cam bolt in the side.
-- Cam faces: top board's top face (hidden by the desk; tighten before fitting it),
-  bottom board's underside.
-
-### Hardware
-
-Variables are defined in each hardware file's Interface section.
-
-- Cam lock: [hardware/cam-lock.md](hardware/cam-lock.md). Cbd × Cbh cam bore in the T2
-  cam face, centre at Cb from the side's inner face. Ced × Ceh edge bore from the T2 end
-  edge, at Ca from the cam face. Cnd × Cnh receiving hole in the side's inner face, on
-  the same axis.
-- Dowel: [hardware/dowel.md](hardware/dowel.md). Wd × Wh holes in the T2 end edge,
-  centred in T2 thickness, and in the side's inner face.
+- count = 6 joints, 2 cams and 3 dowels each
+- The board's end edge butts into the side's inner face, so the cam housing goes in the
+  board and the cam bolt in the side.
+- Cam face: each board's underside.
+- Hardware: [hardware/cam-lock.md](hardware/cam-lock.md), [hardware/dowel.md](hardware/dowel.md).
+  Dowels centred in the board's thickness.
 
 ### Positions
 
-In x along the T2 board, with d its depth (D top, D - T2 bottom):
+In x along the board, with d = D - T2 - Rb its depth and x = 0 at its back edge:
 
 - Dowels at x = 40, d/2, d - 40.
 - Cams at x = 80, d - 80.
 
-## Insert joint: desk ↔ top board
-
-- count = 4
-- Inserts in the desk underside, bolts up through the top board.
-- Hardware: [hardware/insert.md](hardware/insert.md). Id × Ih in the desk, Ibd through
-  the top board, Icd × Ich counterbore on its underside (drawers clear it by Dtol).
-
-### Positions
-
-In (x, z) on the top board, with Lt = L - 2*T1:
-
-- (60, 60), (D - 60, 60), (60, Lt - 60), (D - 60, Lt - 60).
-
-## Insert joint: center panel ↔ top board
+## Cam lock: center panel ↔ top board
 
 - count = 2
-- Inserts in the center panel's top edge where it meets the top board's underside,
-  centred in T1. Bolts down through the top board, before the desk is fitted.
-- Hardware: [hardware/insert.md](hardware/insert.md). Id × Ih in the panel edge, Ibd
-  through the top board, Icd × Ich counterbore on its top face (under the desk).
+- The center panel's top edge butts into the top board's underside: cam housings in the
+  center panel's left face, Cb below its top edge; edge bores down from its top edge, Ca
+  from that face; insert nut holes Cnd × Cnh in the top board's underside.
+- Positions: x = 80, d - 80, as above.
 
-### Positions
+## Screws
 
-In (x, z) on the top board:
-
-- (Dl + 40, Lt/2), (D - T2 - 40, Lt/2).
-
-## Insert joint: center panel ↔ bottom board
-
-- count = 1
-- Insert in the underside of the center panel's front bearing strip (x = Dl/2…Dl), which
-  rests on the bottom board. Bolt up through the bottom board, head on its underside with
-  no counterbore: Icd wouldn't clear the notch edge at x = Dl/2. Engagement = Ibl - T2.
-- Hardware: [hardware/insert.md](hardware/insert.md). Id × Ih in the panel, Ibd through
-  the bottom board.
-
-### Positions
-
-In (x, z) on the bottom board:
-
-- (Dl - 13, Lt/2). Leaves 8.75 of panel in front of the insert and 3.5 of board between
-  the bolt hole and the notch.
+- Hardware: [hardware/screw.md](hardware/screw.md). Sbd through, Skd × Ska countersink on
+  the entry face.
+- Desk ↔ top board: 4 screws up through the top board, stopping inside the desk, at
+  (60, 60), (d - 60, 60), (60, Lt - 60), (d - 60, Lt - 60) on the top board, Lt = L - 2*T1.
+  Pilots in the desk are drilled at assembly through the clearance holes.
+- Middle board ↔ center panel: 2 screws up through the middle board into the panel's bottom
+  edge, at x = 80, d - 80, centred in T1.
+- Back panel: screwed from the wall side, at most Ss apart, into the side boards' rabbet
+  lands (centred in Rz), the back edges of the bottom, middle and top boards (centred in
+  their thickness) and the center panel's back edge.
+- Drawer bottoms: screwed up into the sides' rabbet lands, centred in Rz, and into the
+  bottom edges of the back and sub-front, centred in T2; at most Ss apart, starting 40
+  from the ends.
+- Drawer fronts: 4 pan-head screws from inside the box through Sad oversized holes in the
+  sub-front, ±15 from its middle height and 60 from each end of the sub-front, into Spd × Spf pilots in
+  the front's inner face. The play in Sad lets each front be aligned to its gaps after
+  the rails are fitted.
 
 ## Drawer boxes
 
-- Side ↔ front: 1 cam lock and 2 glued dowels per joint, so pulling the drawer loads the
-  cam rather than the glue. Cam in the side's inner face at Cb from the front, edge bore
-  in the side's front end edge, insert nut in the front's inner face, Cnd × Cnf.
-  Dowels into the side's front end edge (Wh), centred in T2, and the front's inner face (Wf).
-- count = 4 drawers × 2 cams and 8 dowels, Ø8 × 30, glued both sides.
-- Back ↔ side: into the back's end edge (Wh), centred in T2, and the side's inner face (Wf).
+- Back ↔ side and sub-front ↔ side: 2 glued dowels per joint, into the back's or
+  sub-front's end edge (Wh), centred in T2, and the side's inner face (Wf).
+- count = 4 drawers × 8 dowels, Ø8 × 30, glued both sides.
 - Hardware: [hardware/dowel.md](hardware/dowel.md).
 
 ### Positions
 
-Dowels two per joint, at y = (Hd - Dtol)/2 ± 25 from the drawer bottom edge. Cams at
-y = (Hd - Dtol)/2.
+Dowels ±20 from the middle height of the back and sub-front.
 
 ## Hinges
 
@@ -314,36 +274,30 @@ Hps apart vertically, centred on the cup height.
 - count = 4 pairs, side-mount, in the Rc clearance on each side of the drawer body.
 - Hardware: [hardware/drawer-rail.md](hardware/drawer-rail.md).
 - Both members' front ends flush with the drawer body's front, x = D - T2, closed.
-- Rail centreline Ry below the middle of the drawer side, clear of the drawer cam.
-- Cabinet members screw through the round holes, except the right column's center-panel
-  rail, which uses the slots Rks behind them, so the center panel's two faces don't share
-  pilot positions.
-- Drawer pilots at Rd from the front, snapped down to whole millimetres; cabinet pilots
-  at Rk from the front, on the side boards and both faces of the center panel.
+- Rail centreline Ry from the middle of the drawer side (centred).
+- Drawer pilots at Rd from the front, snapped down to whole millimetres, through the side
+  from its inner face.
+- Cabinet pilots at Rk from the front: blind in the side boards' inner faces; through the
+  center panel from its left face. The right column's center-panel rail uses the slots
+  Rks behind the round holes, so the two columns' pilots don't coincide.
 
 ## Holes per board
 
 Variables from the hardware files. All holes are blind unless stated. "Centred" holes
-snap down to whole millimetres (7 in a 15 board), so drawings avoid half-millimetre
-coordinates.
+snap down to whole millimetres, so drawings avoid half-millimetre coordinates.
 
-- Side board, inner face: 4 × Cnd × Cnh cam nut holes, 6 × Wd × Wh dowel holes,
+- Side board, inner face: 6 × Cnd × Cnh cam nut holes, 9 × Wd × Wh dowel holes,
   4 × Hpd × Hph hinge plate pilots, 6 × Rpd × Rph rail pilots.
-- Center panel, each face: 6 × Rpd × Rph rail pilots.
+- Bottom and middle boards: underside 4 × Cbd × Cbh cam bores; end edges 4 × Ced × Ceh
+  edge bores, 6 × Wd × Wh dowel holes. Middle board also 2 countersunk Sbd through holes.
+- Top board: underside 4 × Cbd × Cbh cam bores, 2 × Cnd × Cnh cam nut holes, 4 countersunk
+  Sbd through holes; end edges 4 × Ced × Ceh edge bores, 6 × Wd × Wh dowel holes.
+- Center panel: left face 2 × Cbd × Cbh cam bores, 12 × Rpd through rail pilots; top edge
+  2 × Ced × Ceh edge bores.
+- Back panel, wall side: countersunk Sbd through holes.
 - Door, back face: 2 × Hcd × Hch hinge cups, 4 × Hpd × Hph wing pilots.
-- Top board:
-  - Top face: 4 × Cbd × Cbh cam bores, 2 × Icd × Ich counterbores (center panel).
-  - Underside: 4 × Icd × Ich counterbores (desk).
-  - End edges: 4 × Ced × Ceh edge bores, 6 × Wd × Wh dowel holes.
-  - 6 × Ibd through holes, one under each counterbore.
-- Bottom board: underside 4 × Cbd × Cbh cam bores; end edges 4 × Ced × Ceh edge bores,
-  6 × Wd × Wh dowel holes; 1 × Ibd through hole (center panel).
-- Desk, underside: 4 × Id × Ih insert holes.
-- Center panel, top edge: 2 × Id × Ih insert holes, centred in T1. Bearing strip
-  underside: 1 × Id × Ih insert hole, centred in T1.
-- Drawer front, inner face: 4 × Wd × Wf dowel holes, 2 × Cnd × Cnf cam nut holes.
-- Drawer side:
-  - Inner face: 2 × Wd × Wf dowel holes, 1 × Cbd × Cbh cam bore.
-  - Outer face: 3 × Rpd × Rph rail pilots.
-  - Front end edge: 2 × Wd × Wh dowel holes, 1 × Ced × Ceh edge bore.
+- Drawer front, inner face: 4 × Spd × Spf pilots.
+- Drawer side, inner face: 4 × Wd × Wf dowel holes, 3 × Rpd through rail pilots.
+- Drawer sub-front: inner face 4 × Sad through holes; end edges 4 × Wd × Wh dowel holes.
 - Drawer back, end edges: 4 × Wd × Wh dowel holes.
+- Drawer bottom, underside: countersunk Sbd through holes.

@@ -7,7 +7,7 @@ type Face = 'near' | 'far' | 'both';
 export type Groove = { rect: Rect; depth: number; face: Face };
 type Side = 'top' | 'bottom' | 'left' | 'right';
 // `face` is 'both' for through holes. Edge holes: `entry` is where the hole starts across the edge, `across` is from the near face.
-export type FaceHole = { at: V2; diameter: number; depth: number; face: Face };
+export type FaceHole = { at: V2; diameter: number; depth: number; face: Face; angle?: number };
 export type EdgeHole = { side: Side; along: number; entry: number; across: number; diameter: number; depth: number };
 // Table cells: x, y, z of the hole's entry point and its designation lines.
 export type HoleRow = { ref: string; cells: string[][] };
@@ -52,13 +52,13 @@ export const textWidth = (text: string, size = TEXT) => size * [...text].reduce(
 
 function plane(part: Part) {
   if (part.category === 'sides' || part.id.startsWith('side-') || part.id === 'center') return [0, 1, 2];
-  if (part.category === 'bottoms' || ['desk', 'top-board', 'bottom-board'].includes(part.id)) return [2, 0, 1];
+  if (part.category === 'bottoms' || ['desk', 'top-board', 'middle-board', 'bottom-board'].includes(part.id)) return [2, 0, 1];
   return [2, 1, 0];
 }
 
 const titles: Partial<Record<Part['category'], () => string>> = {
   backs: m.sheet_cabinet_back, doors: m.sheet_door, fronts: m.sheet_drawer_front, sides: m.sheet_drawer_side,
-  drawerBacks: m.sheet_drawer_back, bottoms: m.sheet_drawer_bottom,
+  subFronts: m.sheet_drawer_sub_front, drawerBacks: m.sheet_drawer_back, bottoms: m.sheet_drawer_bottom,
 };
 const title = (part: Part) => titles[part.category]?.() ?? (part.id.startsWith('side-') ? m.sheet_side_board() : part.name);
 
@@ -95,7 +95,7 @@ function canonical(part: Part, mirror = false) {
   const T = part.size[n];
   const rawHoles = (part.holes ?? []).map(h => ({
     at: [h.at[u], h.at[v]] as V2, step: (h.axis === u ? [h.dir, 0] : [0, h.dir]) as V2,
-    edge: h.axis !== n, n: h.at[n], diameter: h.diameter, depth: h.depth,
+    edge: h.axis !== n, n: h.at[n], diameter: h.diameter, depth: h.depth, angle: h.angle,
     face: near(h.depth, T) ? 'AB' : near(h.at[n], 0) ? 'A' : 'B',
   }));
   const outer: V2[] = part.profile ? part.profile.points.map(([x, z]) => [z, x]) : [[0, 0], [W, 0], [W, H], [0, H]];
@@ -110,7 +110,7 @@ function canonical(part: Part, mirror = false) {
     const seen = (viewedFace === 'B') !== t.flip ? 'B' : 'A';
     const grooves = rawGrooves.map(g => ({ rect: rect(g.rect), depth: g.depth, face: (g.face === 'AB' ? 'both' : g.face === seen ? 'near' : 'far') as Face }));
     const faceHoles: FaceHole[] = rawHoles.filter(h => !h.edge).map(h => ({
-      at: t.map(h.at), diameter: h.diameter, depth: h.depth,
+      at: t.map(h.at), diameter: h.diameter, depth: h.depth, ...h.angle ? { angle: h.angle } : {},
       face: h.face === 'AB' ? 'both' : h.face === seen ? 'near' : 'far',
     }));
     const edgeHoles: EdgeHole[] = rawHoles.filter(h => h.edge).map(h => {
@@ -125,7 +125,7 @@ function canonical(part: Part, mirror = false) {
       geometry.cuts.map(r => r.map(round).join(',')).sort(),
       pointsKey(geometry.outer), geometry.holes.map(pointsKey).sort(),
       grooves.map(g => [...g.rect.map(round), round(g.depth), g.face].join(',')).sort(),
-      faceHoles.map(h => [...h.at.map(round), h.diameter, round(h.depth), h.face].join(',')).sort(),
+      faceHoles.map(h => [...h.at.map(round), h.diameter, round(h.depth), h.face, h.angle ?? 0].join(',')).sort(),
       edgeHoles.map(h => [h.side, round(h.along), round(h.entry), round(h.across), h.diameter, round(h.depth)].join(',')).sort(),
     ]);
     const nearHoles = faceHoles.filter(h => h.face === 'near').length;
@@ -198,7 +198,8 @@ export function drawingSheets(api: ManifoldToplevel, parts: Part[]): Sheet[] {
 // visible face) and its ISO 15786 designation. Concentric holes (counterbores) share a reference, largest diameter first;
 // a designation without depth is a through hole.
 function holeList(sheet: Sheet) {
-  const designation = (h: FaceHole | EdgeHole) => 'face' in h && h.face === 'both' ? `Ø${fmt(h.diameter)}` : `Ø${fmt(h.diameter)} × ${fmt(h.depth)}`;
+  const designation = (h: FaceHole | EdgeHole) => 'face' in h && h.angle ? `Ø${fmt(h.diameter)} × ${fmt(h.angle)}°`
+    : 'face' in h && h.face === 'both' ? `Ø${fmt(h.diameter)}` : `Ø${fmt(h.diameter)} × ${fmt(h.depth)}`;
   const centres = new Map<string, FaceHole[]>();
   for (const hole of sheet.faceHoles) centres.set(featureKey(hole), [...centres.get(featureKey(hole)) ?? [], hole]);
   const byPosition = (a: { at: number[] }, b: { at: number[] }) => a.at.map((v, k) => v - b.at[k]).find(d => Math.abs(d) > eps) ?? 0;
@@ -293,7 +294,7 @@ function inside(polygons: V2[][], [x, y]: V2) {
 }
 
 function radii(polygons: V2[][]) {
-  const arcs: { mid: V2; dir: V2; r: number; concave: boolean }[] = [];
+  const arcs: { mid: V2; dir: V2; r: number; concave: boolean; chamfer?: boolean }[] = [];
   for (const polygon of polygons) {
     const count = polygon.length;
     const diagonal = polygon.map((p, i) => {
@@ -308,6 +309,13 @@ function radii(polygons: V2[][]) {
       let length = 0;
       while (diagonal[(first + length) % count]) length++;
       const a = polygon[first], b = polygon[(first + length) % count];
+      // A single diagonal edge is a 45° chamfer, pointing toward the corner it removes.
+      if (length === 1 && near(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))) {
+        const mid: V2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const corner: V2 = inside(polygons, [a[0] + (b[0] - a[0]) * 0.001, b[1] + (a[1] - b[1]) * 0.001]) ? [b[0], a[1]] : [a[0], b[1]];
+        arcs.push({ mid, dir: [Math.sign(corner[0] - mid[0]), Math.sign(corner[1] - mid[1])], r: Math.abs(b[0] - a[0]), concave: false, chamfer: true });
+        continue;
+      }
       const mid = polygon[(first + Math.floor(length / 2)) % count];
       const dir: V2 = [Math.sign(mid[0] - (a[0] + b[0]) / 2), Math.sign(mid[1] - (a[1] + b[1]) / 2)];
       const concave = inside(polygons, [mid[0] + dir[0] * 0.5, mid[1] + dir[1] * 0.5]);
@@ -422,9 +430,10 @@ function layout(sheet: Sheet) {
     return { ref: holeRef(new Set(sheet.holeList.map(r => r.ref.replace(/\d+$/, ''))).size + i), grooves: sorted, alongU, low, c0, c1, length, depth, face, span, e, pad, w: pad.l + pad.w + pad.r, h: pad.t + pad.h + pad.b };
   });
   const arcs = radii(sheet.outline);
-  for (const r of [...new Set(arcs.map(a => fmt(a.r)))]) {
-    const same = arcs.filter(a => fmt(a.r) === r);
-    notes.push({ anchors: same.map(a => ({ at: a.mid, sx: a.dir[0] })), dir: same[0].dir, inner: same[0].concave, text: `${same.length > 1 ? `${same.length}× ` : ''}R${r}` });
+  for (const kind of [...new Set(arcs.map(a => `${a.chamfer ? 'C' : 'R'}${fmt(a.r)}`))]) {
+    const same = arcs.filter(a => `${a.chamfer ? 'C' : 'R'}${fmt(a.r)}` === kind);
+    const size = same[0].chamfer ? `${fmt(same[0].r)} × 45°` : `R${fmt(same[0].r)}`;
+    notes.push({ anchors: same.map(a => ({ at: a.mid, sx: a.dir[0] })), dir: same[0].dir, inner: same[0].concave, text: `${same.length > 1 ? `${same.length}× ` : ''}${size}` });
   }
   const rows: Record<Side, number[][]> = { top: [], bottom: [], left: [], right: [] };
   for (const side of Object.keys(marks) as Side[]) {
@@ -782,7 +791,8 @@ export function sheetSvg(sheet: Sheet, index: number, total: number): string {
     // Width and offset beyond the grooved face (the near one when both are).
     const zf = nearSide ? 0 : T;
     const faceOut: V2 = alongU ? [nearSide ? 1 : -1, 0] : [0, nearSide ? 1 : -1];
-    const chain = [cEdge, ...low ? [c0, c1] : [c1, c0]];
+    // A rabbet starts at the edge, so it has no offset to dimension.
+    const chain = [cEdge, ...low ? [c0, c1] : [c1, c0]].filter((c, i, all) => !i || !near(c, all[i - 1]));
     const faceAt = (alongU ? S(cEdge, zf)[0] : S(cEdge, zf)[1]) + (nearSide ? 1 : -1) * FIRST_ROW;
     chain.forEach(c => extension(S(c, zf), faceOut, FIRST_ROW + 2));
     dimension(!alongU, faceAt, chain.map(c => S(c, zf)[alongU ? 1 : 0]), chain.slice(1).map((c, i) => fmt(Math.abs(c - chain[i]))));
@@ -894,7 +904,8 @@ export function sheetSvg(sheet: Sheet, index: number, total: number): string {
   // Edge-view letters stand level with their holes, all on one side of the view: outside it where the frame allows.
   for (const { vertical, sign, outer, inner, refs } of stripRefs) {
     const widest = Math.max(...refs.map(r => textWidth(r.ref)));
-    const outward = vertical ? sign > 0 ? outer + 1.5 + widest < PAGE.w - PAGE.frame - 1 : outer - 1.5 - widest > PAGE.left + 1 : true;
+    const outward = vertical ? sign > 0 ? outer + 1.5 + widest < PAGE.w - PAGE.frame - 1 : outer - 1.5 - widest > PAGE.left + 1
+      : sign > 0 || outer - 1.5 - TEXT > PAGE.frame + 1;
     const s = outward ? sign : -sign, edge = outward ? outer : inner;
     for (const { x, y, ref } of refs) {
       if (vertical) text(edge + s * 1.5, y + CAP / 2, ref, TEXT, s > 0 ? 'start' : 'end');

@@ -1,7 +1,7 @@
 # Consola entrada
 
 Parametric 3D model and cutting drawings for the cabinet in [DEFINITION](DEFINITION.md).
-Three.js renders the pieces; Manifold builds the solids, including grooves.
+Three.js renders the pieces; Manifold builds the solids, including rabbets.
 
 ```sh
 npm install
@@ -17,7 +17,7 @@ Orbit, explode, isolate pieces, open doors and drawers, and edit the parameters
 (saved in local storage, importable/exportable as JSON). **Export 3D** writes the
 visible pieces as GLB in metres. Knobs are cosmetic only; hinge and
 rail holes are drilled.
-**Joinery** ghosts the boards and shows the cams, bolts, dowels and inserts in their
+**Joinery** ghosts the boards and shows the cams, cam bolts, dowels and screws in their
 drilled holes; hardware specs live in `src/joinery.ts` and `hardware/`.
 
 Parameters, part geometry and placement live in `src/model.ts`; `DEFINITION.md`
@@ -50,7 +50,7 @@ e.g. `S–S (2:1)`): a cutting-plane line with lettered arrows crosses the groov
 the hatched section gives its edge offset, width and depth and the board thickness.
 
 Boards without a groove give their thickness on the view with the ISO 129-1
-indicator (`t = 15`).
+indicator (`t = 19`).
 
 Holes are drawn true to scale with centre lines, dashed when they are in the far
 face, and dimensioned by ISO 129-1 coordinate dimensioning in tabular form: every

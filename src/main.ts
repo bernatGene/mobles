@@ -23,7 +23,7 @@ const drawerControls = [
 ];
 let params = { ...defaults };
 try {
-  const saved = { ...defaults, ...JSON.parse(localStorage.getItem('consola-entrada-params') ?? 'null') };
+  const saved = { ...defaults, ...JSON.parse(localStorage.getItem('consola-entrada-params-v2') ?? 'null') };
   if (Object.keys(defaults).every(key => typeof saved[key] === 'number') && !validate(saved).length) params = saved;
 } catch { /* Storage is optional. */ }
 
@@ -252,7 +252,7 @@ function updateTransforms() {
       pivot.position.set(-part.size[2] / 2, -part.size[1] / 2, -part.size[0] / 2);
     } else {
       pivot.position.add(new THREE.Vector3(part.explode[2], part.explode[1], part.explode[0]).multiplyScalar(explosion));
-      if (part.motion?.startsWith('drawer')) pivot.position.z += drawerTravel[part.motion] * dimensions(params).Ddb * 0.85;
+      if (part.motion?.startsWith('drawer')) pivot.position.z += drawerTravel[part.motion] * params.Ddb * 0.85;
       if (part.motion?.startsWith('door')) {
         const right = part.motion.endsWith('right');
         const hingeZ = right ? part.size[2] : 0;
@@ -348,7 +348,7 @@ function inspect() {
     <h3>${m.rectangular_blank()}</h3><dl>${p.size.map((value, i) => `<dt>${[m.axis_depth(), m.axis_height(), m.axis_wall()][i]}</dt><dd>${format(value)} mm</dd>`).join('')}</dl>
     <h3>${m.assembly_origin()}</h3><p class="coordinates">(${p.origin.map(format).join(', ')}) mm</p>    ${p.note ? `<p>${p.note}</p>` : ''}
     <h3>${m.machining()}</h3>
-    ${p.profile ? `<p>${m.outline_rounded()}</p>` : ''}
+    ${p.profile ? `<p>${p.profile.plane === 'xz' ? m.outline_rounded() : m.outline_chamfered()}</p>` : ''}
     ${p.profileCuts ? `<p>${m.leg_opening()}</p>` : ''}
     ${p.cuts.length ? `<ul class="cut-list">${p.cuts.map(cut => `<li><b>${cut.label}</b><span>${cut.groove ? m.partial_groove() : m.through_cut()}</span><code>${cut.min.map(format).join(', ')}<br>→ ${cut.max.map(format).join(', ')}</code></li>`).join('')}</ul>` : !p.profile ? `<p class="muted">${m.no_cuts()}</p>` : ''}
     ${holeGroups(p).length ? `<h3>${m.holes()}</h3><ul class="cut-list">${holeGroups(p).map(([label, count]) => `<li><b>${label}</b><span>× ${count}</span></li>`).join('')}</ul>` : ''}
@@ -479,7 +479,7 @@ function applyParams(candidate: Params) {
   try { build(); }
   catch (error) { params = previous; $('#errors').textContent = String(error); return; }
   $('#errors').textContent = '';
-  try { localStorage.setItem('consola-entrada-params', JSON.stringify(params)); } catch { /* Storage is optional. */ }
+  try { localStorage.setItem('consola-entrada-params-v2', JSON.stringify(params)); } catch { /* Storage is optional. */ }
   syncFields(); fitCamera();
   toast(m.geometry_rebuilt());
 }
