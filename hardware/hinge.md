@@ -9,7 +9,7 @@ Everything downstream depends only on these (`hinge` in `src/joinery.ts`). Defau
 from the listing's drawing or common values; measure the hinges and replace them.
 
 - Hcd: cup diameter = 35
-- Hch: cup depth = 11.5
+- Hch: cup depth = 12
 - Hce: door hinge edge to cup centre = 23 (listing gives a 5 mm boring distance, so 22.5)
 - Hy: door top or bottom edge to cup centre = 80
 - Hwl: wing plate height = 65
@@ -19,7 +19,7 @@ from the listing's drawing or common values; measure the hinges and replace them
 - Hps: mounting plate screw spacing, vertical = 32
 - Hpx: door back face to mounting plate screw line = 37
 - Hpd: pilot hole diameter = 3
-- Hph: pilot hole depth = 11.5
+- Hph: pilot hole depth = 12
 - Hs: screw = Ø4 pan head × 12, the same as the rail screws (16), unless the hinges come with
   their own
 
@@ -43,5 +43,5 @@ Simplified, door closed:
 
 ## Product
 
-Generic clip-on concealed hinge, 35 mm cup, 11.5 deep, cruciform plate. Four already
+Generic clip-on concealed hinge, 35 mm cup, 12 deep, cruciform plate. Four already
 on hand; nothing to buy.

@@ -83,9 +83,9 @@ test('hole table rows give the entry point and ISO 15786 designation of each hol
   assert.ok(rows.includes('469,5 | 80 | 0 | Ø9 × 90° / Ø4,5'));
   assert.ok(rows.includes('60 | 60 | 0 | Ø4,5'));
   assert.ok(rows.includes('0 | 88 | 15 | Ø8 × 21'));
-  assert.ok(rows.includes('106 | 32 | 0 | Ø3 × 11,5'));
+  assert.ok(rows.includes('106 | 32 | 0 | Ø3 × 12'));
   assert.ok(rows.includes('60 | 15 | 0 | Ø9 × 90° / Ø4,5'));
-  assert.equal(sheets.find(s => s.id === 'desk')!.holeList.filter(r => r.cells[3].join(' / ') === 'Ø3 × 11,5').length, 4);
+  assert.equal(sheets.find(s => s.id === 'desk')!.holeList.filter(r => r.cells[3].join(' / ') === 'Ø3 × 12').length, 4);
   const top = sheets.find(s => s.id === 'top-board')!;
   assert.ok(top.holeList.every(r => /^[A-HJ-NPR-Z]+\d*$/.test(r.ref)));
   assert.equal(new Set(top.holeList.map(r => r.cells[3].join())).size, new Set(top.holeList.map(r => r.ref.replace(/\d+$/, ''))).size);

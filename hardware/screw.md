@@ -17,7 +17,7 @@ values and checking the constraints.
 - Swd: wafer head diameter = 10
 - Swh: wafer head height = 2.5
 - Spd: pilot hole diameter = 3, for T1 plywood and T2 MDF alike
-- Spf: pilot depth in the drawer front's inner face = 11.5, same as the hinge and rail pilots
+- Spf: pilot depth in the drawer front's inner face = 12, same as the hinge and rail pilots
 - Ss: maximum spacing along a joint = 200
 
 Types, counts at the default parameters:

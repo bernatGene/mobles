@@ -10,7 +10,7 @@ export const operations = {
   cut: { aci: 1, color: '#ff0000' },
   pocket: { aci: 3, color: '#00ff00' },
   through: { aci: 5, color: '#0000ff' },
-  'blind-11.5': { aci: 4, color: '#00ffff' },
+  'blind-12': { aci: 4, color: '#00ffff' },
   'blind-21': { aci: 6, color: '#ff00ff' },
   countersink: { aci: 2, color: '#ffff00' },
   unknown: { aci: 30, color: '#ff7f00' },

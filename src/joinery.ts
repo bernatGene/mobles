@@ -1,10 +1,10 @@
 import { dimensions, drawerBodyY, type Params, type V3 } from './model';
 import { m } from './paraglide/messages.js';
 
-export const dowel = { Wd: 8, Wh: 21, Wf: 11.5 };
-export const screw = { Sd: 4, Sbd: 4.5, Skd: 9, Ska: 90, Shd: 8, Swd: 10, Swh: 2.5, Spd: 3, Spf: 11.5, Ss: 200 };
-export const hinge = { Hcd: 35, Hch: 11.5, Hce: 23, Hy: 80, Hwl: 65, Hss: 52, Hsx: 9, Hml: 54, Hps: 32, Hpx: 37, Hpd: 3, Hph: 11.5 };
-export const rail = { Rl: 250, Rh: 45, Rt: 12.7, Rk: [35, 67, 163], Rd: [24.5, 120.5, 216.5], Ry: 0, Rks: 12, Rpd: 3, Rph: 11.5 };
+export const dowel = { Wd: 8, Wh: 21, Wf: 12 };
+export const screw = { Sd: 4, Sbd: 4.5, Skd: 9, Ska: 90, Shd: 8, Swd: 10, Swh: 2.5, Spd: 3, Spf: 12, Ss: 200 };
+export const hinge = { Hcd: 35, Hch: 12, Hce: 23, Hy: 80, Hwl: 65, Hss: 52, Hsx: 9, Hml: 54, Hps: 32, Hpx: 37, Hpd: 3, Hph: 12 };
+export const rail = { Rl: 250, Rh: 45, Rt: 12.7, Rk: [35, 67, 163], Rd: [24.5, 120.5, 216.5], Ry: 0, Rks: 12, Rpd: 3, Rph: 12 };
 
 export type Axis = 0 | 1 | 2;
 // `angle` makes a countersink: `diameter` at the entry, narrowing at that included angle over `depth`.

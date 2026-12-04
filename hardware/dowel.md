@@ -9,7 +9,7 @@ values and checking the constraints.
 
 - Wd: dowel diameter = 8
 - Wh: hole depth into an edge, or into a T1 face = 21
-- Wf: hole depth into a T2 face = 11.5
+- Wf: hole depth into a T2 face = 12
 
 Constraints, centred in a T2 edge:
 

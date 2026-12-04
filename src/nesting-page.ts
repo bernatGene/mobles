@@ -24,7 +24,7 @@ function annotations(sheet: StockSheet, index: number, total: number) {
   });
   const names: Record<Operation, string> = {
     cut: m.op_cut(), pocket: m.op_pocket({ depth: [...pocketDepths].join(', ') }), through: m.op_through(),
-    'blind-11.5': m.op_blind({ depth: '11,5' }), 'blind-21': m.op_blind({ depth: '21' }), countersink: m.op_countersink(), unknown: m.op_unknown(),
+    'blind-12': m.op_blind({ depth: '12' }), 'blind-21': m.op_blind({ depth: '21' }), countersink: m.op_countersink(), unknown: m.op_unknown(),
   };
   return { header, legend: (Object.keys(operations) as Operation[]).filter(o => used.has(o)).map(o => ({ operation: o, name: names[o] })) };
 }
