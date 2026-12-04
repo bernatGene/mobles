@@ -1,11 +1,10 @@
 import { dimensions, drawerBodyY, type Params, type V3 } from './model';
 import { m } from './paraglide/messages.js';
 
-export const cam = { Cbd: 12, Cbh: 10.5, Cb: 28, Ca: 7, Ced: 8, Ceh: 28, Cnd: 10, Cnh: 12 };
-export const dowel = { Wd: 8, Wh: 21, Wf: 11 };
-export const screw = { Sd: 4, Sbd: 4.5, Sad: 8, Skd: 9, Ska: 90, Shd: 8, Spd: 3, Spf: 11, Ss: 200 };
-export const hinge = { Hcd: 35, Hch: 11.5, Hce: 23, Hy: 80, Hwl: 65, Hss: 52, Hsx: 9, Hml: 54, Hps: 32, Hpx: 37, Hpd: 3, Hph: 11 };
-export const rail = { Rl: 250, Rh: 45, Rt: 12.7, Rk: [35, 67, 163], Rd: [24.5, 120.5, 216.5], Ry: 0, Rks: 12, Rpd: 3, Rph: 11 };
+export const dowel = { Wd: 8, Wh: 21, Wf: 11.5 };
+export const screw = { Sd: 4, Sbd: 4.5, Sad: 8, Skd: 9, Ska: 90, Shd: 8, Spd: 3, Spf: 11.5, Ss: 200 };
+export const hinge = { Hcd: 35, Hch: 11.5, Hce: 23, Hy: 80, Hwl: 65, Hss: 52, Hsx: 9, Hml: 54, Hps: 32, Hpx: 37, Hpd: 3, Hph: 11.5 };
+export const rail = { Rl: 250, Rh: 45, Rt: 12.7, Rk: [35, 67, 163], Rd: [24.5, 120.5, 216.5], Ry: 0, Rks: 12, Rpd: 3, Rph: 11.5 };
 
 export type Axis = 0 | 1 | 2;
 // `angle` makes a countersink: `diameter` at the entry, narrowing at that included angle over `depth`.
@@ -16,12 +15,6 @@ export type JointItem = { part: string; kind: Kind; at: V3; axis: Axis; dir: num
 
 // Coaxial cylinders, positioned along the item's direction from its reference point.
 export const shapes = {
-  cam: [{ diameter: 11.8, from: 0, to: 9.6 }],
-  camNut: [{ diameter: 10.8, from: 0, to: 10.5 }],
-  camBolt: [
-    { diameter: 6, from: -8, to: 0 }, { diameter: 8, from: 0, to: 22 },
-    { diameter: 5, from: 22, to: 24 }, { diameter: 7, from: 24, to: 27 },
-  ],
   dowel: [{ diameter: 8, from: -20, to: 20 }],
   drawerDowel: [{ diameter: 8, from: -20, to: 10 }],
   screw: [{ diameter: screw.Shd, from: 0, to: 2 }, { diameter: screw.Sd, from: 0, to: 30 }],
@@ -32,7 +25,6 @@ export const segments = (item: JointItem): Segment[] => item.kind === 'screw' &&
   : shapes[item.kind];
 
 export const kindNames = (): Record<Kind, string> => ({
-  cam: m.hw_cam(), camNut: m.hw_cam_nut(), camBolt: m.hw_cam_bolt(),
   dowel: m.hw_dowel(), drawerDowel: m.hw_dowel(), screw: m.hw_screw(),
 });
 
@@ -64,23 +56,13 @@ export function makeJoinery(p: Params) {
     item(part, 'screw', at, axis, dir, length);
   };
 
-  // Cam locks between the side boards and the horizontal boards, cams in each board's underside.
+  // Side boards to the horizontal boards: glued dowels, centred in each board's thickness.
   for (const [board, y0, t] of [['bottom-board', Hl, T1], ['middle-board', middleTop - T1, T1], ['top-board', top - T2, T2]] as const) {
-    const boltY = y0 + cam.Ca;
     for (const right of [false, true]) {
       const side = right ? 'side-right' : 'side-left';
       const z = right ? L - T1 : T1;
       const into = right ? -1 : 1;
-      for (const x of [Rb + 80, Rb + depth - 80]) {
-        const camAt: V3 = [x, y0, z + into * cam.Cb];
-        hole(board, camAt, 1, 1, cam.Cbd, cam.Cbh, m.hole_cam());
-        hole(board, [x, boltY, z], 2, into, cam.Ced, cam.Ceh, m.hole_cam_edge());
-        hole(side, [x, boltY, z], 2, -into, cam.Cnd, cam.Cnh, m.hole_cam_nut());
-        item(board, 'cam', camAt, 1, 1);
-        item(side, 'camNut', [x, boltY, z], 2, -into);
-        item(side, 'camBolt', [x, boltY, z], 2, into);
-      }
-      for (const x of [Rb + 40, Rb + Math.round(depth / 2), Rb + depth - 40]) {
+      for (const x of spread(Rb + 40, Rb + depth - 40, 50)) {
         const at: V3 = [x, y0 + half(t), z];
         hole(board, at, 2, into, dowel.Wd, dowel.Wh, m.hole_dowel());
         hole(side, at, 2, -into, dowel.Wd, dowel.Wh, m.hole_dowel());

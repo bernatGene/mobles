@@ -17,7 +17,7 @@ Orbit, explode, isolate pieces, open doors and drawers, and edit the parameters
 (saved in local storage, importable/exportable as JSON). **Export 3D** writes the
 visible pieces as GLB in metres. Knobs are cosmetic only; hinge and
 rail holes are drilled.
-**Joinery** ghosts the boards and shows the cams, cam bolts, dowels and screws in their
+**Joinery** ghosts the boards and shows the dowels and screws in their
 drilled holes; hardware specs live in `src/joinery.ts` and `hardware/`.
 
 Parameters, part geometry and placement live in `src/model.ts`; `DEFINITION.md`

@@ -148,7 +148,7 @@ test('every hole is drilled into material and blind holes leave at least 3 mm be
   }
 });
 
-test('cams, cam bolts and dowels sit in their holes without cutting into wood', () => {
+test('dowels sit in their holes without cutting into wood', () => {
   const wood = makeParts(defaults).map(part => {
     const local = makeSolid(api, part);
     const placed = local.translate(part.origin);
@@ -156,7 +156,7 @@ test('cams, cam bolts and dowels sit in their holes without cutting into wood', 
     return { part, placed };
   });
   try {
-    for (const item of makeJoinery(defaults).items.filter(item => item.kind !== 'screw' && item.kind !== 'camNut')) {
+    for (const item of makeJoinery(defaults).items.filter(item => item.kind !== 'screw')) {
       for (const { diameter, from, to } of segments(item)) {
         const [a, b] = [from * item.dir, to * item.dir].sort((x, y) => x - y);
         const segment = makeCylinder(api, item.at, item.axis, a, b, diameter);

@@ -19,7 +19,7 @@ from the listing's drawing or common values; measure the hinges and replace them
 - Hps: mounting plate screw spacing, vertical = 32
 - Hpx: door back face to mounting plate screw line = 37
 - Hpd: pilot hole diameter = 3
-- Hph: pilot hole depth = 11
+- Hph: pilot hole depth = 11.5
 
 Constraints:
 

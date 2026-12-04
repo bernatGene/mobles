@@ -110,7 +110,7 @@ export function disposeHardware(hardware: CosmeticHardware) {
 }
 
 const jointColors: Record<Kind, string> = {
-  cam: '#b7bec0', camNut: '#f1efe8', camBolt: '#7d8588', dowel: '#e2c089', drawerDowel: '#e2c089', screw: '#2b2d2f',
+  dowel: '#e2c089', drawerDowel: '#e2c089', screw: '#2b2d2f',
 };
 
 export function makeJoinery(part: Part, items: JointItem[]) {
@@ -119,7 +119,7 @@ export function makeJoinery(part: Part, items: JointItem[]) {
   const materials = new Map<Kind, THREE.MeshStandardMaterial>();
   for (const item of items.filter(item => item.part === part.id)) {
     if (!materials.has(item.kind)) materials.set(item.kind, new THREE.MeshStandardMaterial({
-      color: jointColors[item.kind], metalness: item.kind === 'dowel' || item.kind === 'drawerDowel' || item.kind === 'camNut' ? 0 : 0.6, roughness: 0.4,
+      color: jointColors[item.kind], metalness: item.kind === 'dowel' || item.kind === 'drawerDowel' ? 0 : 0.6, roughness: 0.4,
     }));
     for (const { diameter, from, to } of segments(item)) {
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(diameter / 2, diameter / 2, to - from, 24), materials.get(item.kind));

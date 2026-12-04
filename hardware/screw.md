@@ -15,7 +15,7 @@ values and checking the constraints.
 - Ska: countersink angle = 90
 - Shd: head diameter = 8
 - Spd: pilot hole diameter = 3
-- Spf: pilot depth in the drawer front's inner face = 11, same as the hinge and rail pilots
+- Spf: pilot depth in the drawer front's inner face = 11.5, same as the hinge and rail pilots
 - Ss: maximum spacing along a joint = 200
 
 Lengths:

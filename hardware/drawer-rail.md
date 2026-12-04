@@ -19,7 +19,7 @@ values and checking the constraints.
 - Rks: cabinet member slot centre behind the group's round hole = 12 (not dimensioned on
   the drawing; estimated from its detail, measure)
 - Rpd: pilot hole diameter = 3
-- Rph: pilot hole depth = 11
+- Rph: pilot hole depth = 11.5
 
 Mounting: drawer member front end flush with the drawer side's front end. Cabinet member
 front end flush with the front panel's inner face, D - T2 from the back of the side board.

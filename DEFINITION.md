@@ -197,25 +197,21 @@ rails and starts at the front's inner face, x = D - T2, running Ddb toward the w
 
 # Joinery
 
-Cam locks join the side boards to the horizontal boards. Everything else is screwed, with one screw size and countersunk clearance holes.
+Glued dowels join the side boards to the horizontal boards, so the carcass is not knock-down. Everything else is screwed, with one screw size and countersunk clearance holes.
 Pilot holes for screws into edges are drilled through the clearance holes at assembly.
 Drawer boxes are glued; the fronts are screwed on.
 
-## Cam lock: side board ↔ bottom, middle and top boards
+## Glued dowels: side board ↔ bottom, middle and top boards
 
-- count = 6 joints, 2 cams and 3 dowels each
-- The board's end edge butts into the side's inner face, so the cam housing goes in the
-  board and the cam bolt in the side.
-- Cam face: each board's underside.
-- Hardware: [hardware/cam-lock.md](hardware/cam-lock.md), [hardware/dowel.md](hardware/dowel.md).
-  Dowels centred in the board's thickness.
+- count = 6 joints, 5 dowels each, glued both sides
+- The board's end edge butts into the side's inner face.
+- Hardware: [hardware/dowel.md](hardware/dowel.md). Dowels centred in the board's thickness.
 
 ### Positions
 
 In x along the board, with d = D - T2 - Rb its depth and x = 0 at its back edge:
 
-- Dowels at x = 40, d/2, d - 40.
-- Cams at x = 80, d - 80.
+- Dowels from x = 40 to d - 40, evenly spaced at most 50 apart.
 
 ## Screws
 
@@ -283,12 +279,12 @@ Hps apart vertically, centred on the cup height.
 Variables from the hardware files. All holes are blind unless stated. "Centred" holes
 snap down to whole millimetres, so drawings avoid half-millimetre coordinates.
 
-- Side board, inner face: 6 × Cnd × Cnh cam nut holes, 9 × Wd × Wh dowel holes,
+- Side board, inner face: 15 × Wd × Wh dowel holes,
   4 × Hpd × Hph hinge plate pilots, 6 × Rpd × Rph rail pilots.
-- Bottom and middle boards: underside 4 × Cbd × Cbh cam bores; end edges 4 × Ced × Ceh
-  edge bores, 6 × Wd × Wh dowel holes. Middle board also 2 countersunk Sbd through holes.
-- Top board: underside 4 × Cbd × Cbh cam bores, 4 countersunk Sbd through holes, 2 Sbd
-  through holes (countersunk by hand from the top face); end edges 4 × Ced × Ceh edge bores, 6 × Wd × Wh dowel holes.
+- Bottom and middle boards: end edges 10 × Wd × Wh dowel holes. Middle board also 2
+  countersunk Sbd through holes.
+- Top board: underside 4 countersunk Sbd through holes, 2 Sbd through holes (countersunk
+  by hand from the top face); end edges 10 × Wd × Wh dowel holes.
 - Center panel: left face 12 × Rpd through rail pilots.
 - Back panel, wall side: countersunk Sbd through holes.
 - Door, back face: 2 × Hcd × Hch hinge cups, 4 × Hpd × Hph wing pilots.
