@@ -19,6 +19,7 @@
   "pieces": "Pieces",
   "show_all": "Show all",
   "isolate_selected": "Isolate selected",
+  "hide_selected": "Hide selected",
   "find_piece": "Find a piece…",
   "pieces_list_label": "Cabinet pieces",
   "assembled_view": "ASSEMBLED VIEW",

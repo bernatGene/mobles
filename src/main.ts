@@ -47,7 +47,7 @@ $('#app').innerHTML = `
         ${drawerControls.map(([id, label]) => `<label class="slider-label">${label}<output id="${id}-value">0%</output><input id="${id}" data-drawer="${id}" type="range" min="0" max="1" step="0.01" value="0"></label>`).join('')}
       </section>
       <section class="parts-section"><div class="section-heading"><h2>${m.pieces()}</h2><span id="part-count">—</span></div>
-        <div class="small-actions"><button id="show-all">${m.show_all()}</button><button id="isolate">${m.isolate_selected()}</button></div>
+        <div class="small-actions"><button id="show-all">${m.show_all()}</button><button id="isolate">${m.isolate_selected()}</button><button id="hide">${m.hide_selected()}</button></div>
         <div class="checks">
           ${Object.entries(categories).map(([id, name]) => `<label><input type="checkbox" data-category="${id}" checked><span>${name}</span></label>`).join('')}
         </div>
@@ -85,6 +85,7 @@ let explosion = 0;
 let doorAngle = 0;
 const drawerTravel: Record<string, number> = Object.fromEntries(drawerControls.map(([id]) => [id, 0]));
 let isolated = false;
+const hidden = new Set<string>();
 let currentView = 'iso';
 const visibleCategories = new Set<Category>(Object.keys(categories) as Category[]);
 const viewport = $('#viewport');
@@ -304,7 +305,7 @@ function updateVisibility() {
   const joinery = $('#joinery').matches(':checked');
   for (const entry of entries) {
     const active = selected === entry.part.id;
-    entry.pivot.visible = mode === 'part' ? active : visibleCategories.has(entry.part.category) && (!isolated || active);
+    entry.pivot.visible = mode === 'part' ? active : visibleCategories.has(entry.part.category) && !hidden.has(entry.part.id) && (!isolated || active);
     if (entry.pivot.visible) count++;
     entry.joinery.visible = joinery;
     const ghosted = joinery || ghost && !!selected && !active;
@@ -342,7 +343,7 @@ function holeGroups(part: Part) {
 
 function inspect() {
   const entry = entries.find(e => e.part.id === selected);
-  if (!entry) return;
+  if (!entry) { $('#inspect').innerHTML = `<div class="empty-state">${m.inspect_empty()}</div>`; return; }
   const p = entry.part;
   $('#inspect').innerHTML = `<span class="eyebrow">${categories[p.category]} · ${p.material}</span><h2>${p.name}</h2>
     <h3>${m.rectangular_blank()}</h3><dl>${p.size.map((value, i) => `<dt>${[m.axis_depth(), m.axis_height(), m.axis_wall()][i]}</dt><dd>${format(value)} mm</dd>`).join('')}</dl>
@@ -352,8 +353,10 @@ function inspect() {
     ${p.profileCuts ? `<p>${m.leg_opening()}</p>` : ''}
     ${p.cuts.length ? `<ul class="cut-list">${p.cuts.map(cut => `<li><b>${cut.label}</b><span>${cut.groove ? m.partial_groove() : m.through_cut()}</span><code>${cut.min.map(format).join(', ')}<br>→ ${cut.max.map(format).join(', ')}</code></li>`).join('')}</ul>` : !p.profile ? `<p class="muted">${m.no_cuts()}</p>` : ''}
     ${holeGroups(p).length ? `<h3>${m.holes()}</h3><ul class="cut-list">${holeGroups(p).map(([label, count]) => `<li><b>${label}</b><span>× ${count}</span></li>`).join('')}</ul>` : ''}
-    <button id="inspect-part" class="primary">${m.view_piece_alone()}</button>`;
+    <button id="inspect-part" class="primary">${m.view_piece_alone()}</button>
+    <button id="inspect-hide">${m.hide_selected()}</button>`;
   $('#inspect-part').onclick = () => setMode('part');
+  $('#inspect-hide').onclick = () => $('#hide').click();
 }
 
 function select(id: string) {
@@ -429,6 +432,7 @@ $('#search').oninput = renderList;
 document.querySelectorAll<HTMLButtonElement>('[data-locale]').forEach(button => button.onclick = () => setLocale(button.dataset.locale as typeof locales[number]));
 $('#show-all').onclick = () => {
   isolated = false;
+  hidden.clear();
   Object.keys(categories).forEach(key => visibleCategories.add(key as Category));
   document.querySelectorAll<HTMLInputElement>('[data-category]').forEach(input => input.checked = true);
   if (mode === 'part') setMode('assembled');
@@ -437,10 +441,19 @@ $('#show-all').onclick = () => {
 $('#isolate').onclick = () => {
   if (!selected) { toast(m.select_piece_first()); return; }
   isolated = !isolated;
+  hidden.delete(selected);
   const category = entries.find(e => e.part.id === selected)!.part.category;
   visibleCategories.add(category);
   $<HTMLInputElement>(`[data-category="${category}"]`).checked = true;
   updateVisibility();
+};
+$('#hide').onclick = () => {
+  if (!selected) { toast(m.select_piece_first()); return; }
+  hidden.add(selected);
+  selected = null;
+  isolated = false;
+  if (mode === 'part') setMode('assembled');
+  updateVisibility(); renderList(); inspect();
 };
 for (const id of ['edges', 'ghost', 'guides', 'hardware', 'joinery']) $(`#${id}`).onchange = () => { updateVisibility(); updateTransforms(); };
 $('#explode').oninput = () => {
