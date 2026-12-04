@@ -201,7 +201,7 @@ rails and starts at the front's inner face, x = D - T2, running Ddb toward the w
 
 # Joinery
 
-Glued dowels join the side boards to the horizontal boards, so the carcass is not knock-down. Everything else is screwed, with one screw size and countersunk clearance holes.
+Glued dowels join the side boards to the horizontal boards, so the carcass is not knock-down. Everything else is screwed with Ø4 screws through countersunk clearance holes, except the desk's wafer heads in plain holes.
 Pilot holes for screws into edges are drilled through the clearance holes at assembly.
 Drawer boxes are glued; the fronts are screwed on.
 
@@ -221,25 +221,27 @@ In x along the board, with d = D - T2 - Rb its depth and x = 0 at its back edge:
 
 - Hardware: [hardware/screw.md](hardware/screw.md). Sbd through, Skd × Ska countersink on
   the entry face.
-- Desk ↔ top board: 4 screws up through the top board, stopping inside the desk, at
+- Desk ↔ top board: 4 wafer-head screws up through the top board, stopping inside the desk, at
   (60, 60), (d - 60, 60), (60, Lt - 60), (d - 60, Lt - 60) on the top board, Lt = L - 2*T1.
-  Pilots in the desk are drilled at assembly through the clearance holes.
+  Plain Sbd through holes, the heads on the underside. Pilots in the desk are drilled at assembly
+  through the clearance holes.
 - Middle board ↔ center panel: 2 screws up through the middle board into the panel's bottom
   edge, at x = 80, d - 80, centred in T1.
 - Top board ↔ center panel: 2 screws down through the top board into the panel's top edge,
-  at x = 80, d - 80, centred in T1. Sbd holes drilled from the underside with the board's
-  other holes; the countersink on the top face is cut by hand at assembly, deep enough to
-  sink the head below the face, hidden under the desk.
+  at x = 80, d - 80, centred in T1, countersunk on the top face, hidden under the desk.
 - Back panel: screwed from the wall side, at most Ss apart, into the side boards' rabbet
   lands (centred in Rz), the back edges of the bottom, middle and top boards (centred in
   their thickness) and the center panel's back edge.
 - Drawer bottoms: screwed up into the sides' rabbet lands, centred in Rz, and into the
   bottom edges of the back and sub-front, centred in T2; at most Ss apart, starting 40
   from the ends.
-- Drawer fronts: 4 pan-head screws from inside the box through Sad oversized holes in the
+- Drawer fronts: 4 screws from inside the box through countersunk Sbd holes in the
   sub-front, ±15 from the body's middle height (Hb/2 from its bottom) and 60 from each end of the sub-front, into Spd × Spf pilots in
-  the front's inner face. The play in Sad lets each front be aligned to its gaps after
-  the rails are fitted.
+  the front's inner face. All holes are CNC-machined, so the front is positioned by them.
+- Knobs: one Spd × Spf blind pilot from the inner face, at the centre of each drawer front
+  and 35 from the free edge, 55 below the top of each door. Blind so the show face doesn't
+  chip; drilled out at assembly from the inner face, with a backer on the show face, to suit
+  the knob.
 
 ## Drawer boxes
 
@@ -287,13 +289,13 @@ snap down to whole millimetres, so drawings avoid half-millimetre coordinates.
   4 × Hpd × Hph hinge plate pilots, 6 × Rpd × Rph rail pilots.
 - Bottom and middle boards: end edges 10 × Wd × Wh dowel holes. Middle board also 2
   countersunk Sbd through holes.
-- Top board: underside 4 countersunk Sbd through holes, 2 Sbd through holes (countersunk
-  by hand from the top face); end edges 10 × Wd × Wh dowel holes.
+- Top board: top face 4 Sbd through holes and 2 countersunk Sbd through holes; end edges
+  10 × Wd × Wh dowel holes.
 - Center panel: left face 12 × Rpd through rail pilots.
 - Back panel, wall side: countersunk Sbd through holes.
-- Door, back face: 2 × Hcd × Hch hinge cups, 4 × Hpd × Hph wing pilots.
-- Drawer front, inner face: 4 × Spd × Spf pilots.
+- Door, back face: 2 × Hcd × Hch hinge cups, 4 × Hpd × Hph wing pilots, 1 × Spd × Spf knob pilot.
+- Drawer front, inner face: 4 × Spd × Spf pilots, 1 × Spd × Spf knob pilot at the centre.
 - Drawer side, inner face: 4 × Wd × Wf dowel holes, 3 × Rpd through rail pilots.
-- Drawer sub-front: inner face 4 × Sad through holes; end edges 4 × Wd × Wh dowel holes.
+- Drawer sub-front: inner face 4 countersunk Sbd through holes; end edges 4 × Wd × Wh dowel holes.
 - Drawer back, end edges: 4 × Wd × Wh dowel holes.
 - Drawer bottom, underside: countersunk Sbd through holes.

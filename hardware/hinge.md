@@ -20,6 +20,8 @@ from the listing's drawing or common values; measure the hinges and replace them
 - Hpx: door back face to mounting plate screw line = 37
 - Hpd: pilot hole diameter = 3
 - Hph: pilot hole depth = 11.5
+- Hs: screw = Ø4 pan head × 12, the same as the rail screws (16), unless the hinges come with
+  their own
 
 Constraints:
 

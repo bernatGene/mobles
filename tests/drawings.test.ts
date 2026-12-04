@@ -80,11 +80,11 @@ test('every hole appears on its sheet and has a reference with a hole table row'
 test('hole table rows give the entry point and ISO 15786 designation of each hole', () => {
   const sheets = drawingSheets(api, makeParts(defaults));
   const rows = sheets.flatMap(s => s.holeList.map(r => r.cells.map(c => c.join(' / ')).join(' | ')));
-  assert.ok(rows.includes('60 | 60 | 0 | Ø9 × 90° / Ø4,5'));
-  assert.ok(rows.includes('469,5 | 80 | 0 | Ø4,5'));
+  assert.ok(rows.includes('469,5 | 80 | 0 | Ø9 × 90° / Ø4,5'));
+  assert.ok(rows.includes('60 | 60 | 0 | Ø4,5'));
   assert.ok(rows.includes('0 | 88 | 15 | Ø8 × 21'));
   assert.ok(rows.includes('106 | 32 | 0 | Ø3 × 11,5'));
-  assert.ok(rows.includes('60 | 15 | 0 | Ø8'));
+  assert.ok(rows.includes('60 | 15 | 0 | Ø9 × 90° / Ø4,5'));
   assert.ok(!sheets.find(s => s.id === 'desk')!.holeList.length);
   const top = sheets.find(s => s.id === 'top-board')!;
   assert.ok(top.holeList.every(r => /^[A-HJ-NPR-Z]+\d*$/.test(r.ref)));

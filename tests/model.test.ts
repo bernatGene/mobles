@@ -156,7 +156,7 @@ test('dowels sit in their holes without cutting into wood', () => {
     return { part, placed };
   });
   try {
-    for (const item of makeJoinery(defaults).items.filter(item => item.kind !== 'screw')) {
+    for (const item of makeJoinery(defaults).items.filter(item => item.kind !== 'screw' && item.kind !== 'waferScrew')) {
       for (const { diameter, from, to } of segments(item)) {
         const [a, b] = [from * item.dir, to * item.dir].sort((x, y) => x - y);
         const segment = makeCylinder(api, item.at, item.axis, a, b, diameter);

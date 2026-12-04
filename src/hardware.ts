@@ -110,7 +110,7 @@ export function disposeHardware(hardware: CosmeticHardware) {
 }
 
 const jointColors: Record<Kind, string> = {
-  dowel: '#e2c089', drawerDowel: '#e2c089', screw: '#2b2d2f',
+  dowel: '#e2c089', drawerDowel: '#e2c089', screw: '#2b2d2f', waferScrew: '#2b2d2f',
 };
 
 export function makeJoinery(part: Part, items: JointItem[]) {
