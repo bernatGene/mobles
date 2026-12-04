@@ -36,7 +36,9 @@ $('#app').innerHTML = `
     <nav class="page-tabs" aria-label="${m.nav_label()}"><button data-page="assembly" class="active">${m.nav_assembly()}</button><button data-page="drawings">${m.nav_drawings()}</button><button data-page="nesting">${m.nav_nesting()}</button></nav>
     <div class="segmented locales">${locales.map(locale => `<button data-locale="${locale}" class="${locale === getLocale() ? 'active' : ''}">${locale.toUpperCase()}</button>`).join('')}</div>
   </header>
-  <main id="assembly-page">
+  <div id="assembly-page">
+  <div class="drawing-toolbar"><h2>${m.assembly_title()}</h2><div class="drawing-actions"><button id="download-3dm">${m.download_3dm()}</button></div></div>
+  <main>
     <aside class="left-panel">
       <section><div class="section-heading"><h2>${m.view()}</h2><span>01</span></div>
         <div class="segmented" id="modes"><button data-mode="assembled" class="active">${m.mode_assembled()}</button><button data-mode="exploded">${m.mode_exploded()}</button><button data-mode="part">${m.mode_part()}</button></div>
@@ -75,6 +77,7 @@ $('#app').innerHTML = `
       </div>
     </aside>
   </main>
+  </div>
   <div id="drawings-page" hidden></div>
   <div id="nesting-page" hidden></div>
   <div id="toast" role="status" hidden></div>`;
@@ -513,6 +516,16 @@ function download(blob: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 $('#save-params').onclick = () => download(new Blob([JSON.stringify(params, null, 2)], { type: 'application/json' }), 'consola-entrada-parameters.json');
+$('#download-3dm').onclick = async () => {
+  const button = $<HTMLButtonElement>('#download-3dm');
+  button.disabled = true;
+  try {
+    const [{ default: rhino3dm }, { default: rhinoWasm }, { create3dm }] = await Promise.all([import('rhino3dm/rhino3dm.module.js'), import('rhino3dm/rhino3dm.wasm?url'), import('./rhino')]);
+    const rhino = await rhino3dm({ locateFile: () => rhinoWasm });
+    download(new Blob([create3dm(rhino, api, entries.map(entry => entry.part), params) as BlobPart]), 'consola-entrada.3dm');
+  } catch (error) { toast(m.export_failed({ error: String(error) })); }
+  button.disabled = false;
+};
 $('#load-params').onclick = () => $<HTMLInputElement>('#params-file').click();
 $('#params-file').onchange = async () => {
   const input = $<HTMLInputElement>('#params-file');

@@ -137,6 +137,8 @@
   "drawings_title": "Plànols tècnics",
   "download_pdf": "Descarrega PDF",
   "download_dxf": "Descarrega DXF",
+  "assembly_title": "Muntatge 3D",
+  "download_3dm": "Descarrega 3DM",
   "all_sheets_pdf": "Tots els fulls · PDF",
   "drawing_part": "Peça",
   "sheet_pieces": "Peces d'aquest full",

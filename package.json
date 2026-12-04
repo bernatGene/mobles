@@ -17,6 +17,7 @@
   "dependencies": {
     "jspdf": "^4.2.1",
     "manifold-3d": "^3.5.0",
+    "rhino3dm": "^8.35.0",
     "svg2pdf.js": "^2.8.1",
     "three": "^0.180.0"
   },

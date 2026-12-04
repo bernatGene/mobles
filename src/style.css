@@ -82,6 +82,8 @@ dd { margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color:
 #parameters .small-actions { margin-top: 12px; }
 #errors { white-space: pre-line; color: #f0bca4; font-size: 11px; margin-top: 12px; }
 #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1c3326; color: #e2eccb; padding: 13px 20px; border: 1px solid #8eab80; border-radius: 6px; box-shadow: 0 8px 35px #0003; z-index: 10; max-width: 90vw; }
+#assembly-page { height: calc(100dvh - 78px); min-height: 480px; display: flex; flex-direction: column; }
+#assembly-page main { flex: 1; height: auto; min-height: 0; }
 #drawings-page, #nesting-page { height: calc(100dvh - 78px); display: flex; flex-direction: column; background: #dce2da; }
 .drawing-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 24px; background: #1e2822; border-bottom: 1px solid #38433d; }
 .drawing-toolbar h2 { margin: 0; font-size: 17px; font-weight: 500; }
@@ -120,3 +122,4 @@ dd { margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color:
 @media (max-width: 1000px) { .drawing-toolbar { align-items: flex-start; flex-direction: column; gap: 12px; } }
 @media (max-width: 800px) { #drawings-page, #nesting-page { height: calc(100dvh - 68px); } .drawing-workspace { grid-template-columns: 200px minmax(0, 1fr); } .drawing-paper-area { padding: 15px; } .drawing-toolbar { padding: 16px; } }
 @media (max-width: 600px) { header { flex-wrap: wrap; height: auto; min-height: 68px; padding-top: 10px; padding-bottom: 10px; gap: 8px; } .page-tabs { gap: 0; } .page-tabs button { font-size: 11px; padding: 7px; } .drawing-workspace { display: flex; flex-direction: column; overflow: auto; } .drawing-sidebar { overflow: visible; padding: 18px; } .drawing-sidebar h3, #drawing-members { display: none; } .drawing-paper-area { overflow: auto; flex: 1; min-height: 490px; } }
+@media (max-width: 800px) { #assembly-page { height: auto; } #assembly-page main { flex: none; min-height: calc(100dvh - 68px); } }

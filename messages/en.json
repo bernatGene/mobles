@@ -137,6 +137,8 @@
   "drawings_title": "Technical drawings",
   "download_pdf": "Download PDF",
   "download_dxf": "Download DXF",
+  "assembly_title": "3D assembly",
+  "download_3dm": "Download 3DM",
   "all_sheets_pdf": "All sheets · PDF",
   "drawing_part": "Part",
   "sheet_pieces": "Pieces on this sheet",
