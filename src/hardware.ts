@@ -82,7 +82,7 @@ export function makeHardware(part: Part, p: Params): CosmeticHardware {
       cylinder('Hinge arm screw (cosmetic)', 4.5, 1.5, wall + s * 18.75, y, -Hpx - 12, dark, hardware.fixed, true);
       const anchor = new THREE.Vector3(wall + s * 13, y, -12);
       const target = new THREE.Vector3(X(Hce), y, -2);
-      const arm = box(hardware.fixed, 'Hinge linkage (cosmetic)', [14, 1, 14], [0, 0, 0]);
+      const arm = box(hardware.fixed, 'Hinge linkage (cosmetic)', [3, 1, 16], [0, 0, 0]);
       hardware.links.push({ arm, anchor, target });
     }
   }

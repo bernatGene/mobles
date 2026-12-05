@@ -38,8 +38,9 @@ Simplified, door closed:
   Hwl tall from 4 inside the cup's edge to 7 past the screws, Ø8 screw heads.
 - Mounting plate: Hml × 14 bar, 2 thick, with a 20 × 40 × 8 boss, on the side board's
   inner face at Hpx.
-- Arm: 10 × 18, from 12 behind the door to 30 past the plate screws, linked to the cup.
-  The viewer swings the door about its front outer edge, so the link stretches.
+- Arm: 10 × 18, from 12 behind the door to 30 past the plate screws, linked to the cup
+  by a 3 × 16 strap. The viewer swings the door about its front outer edge, so the strap
+  lengthens as the door opens. In the exploded view the whole hinge travels with its door.
 
 ## Product
 

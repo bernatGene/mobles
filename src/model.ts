@@ -124,9 +124,9 @@ export function makeParts(p: Params): Part[] {
     });
   }
   const boards = [
-    { id: 'bottom-board', name: m.part_bottom_board(), material: 'T1', y: Hl, t: T1, explode: -100 },
-    { id: 'middle-board', name: m.part_middle_board(), material: 'T1', y: middleTop - T1, t: T1, explode: 40 },
-    { id: 'top-board', name: m.part_top_board(), material: 'T2', y: top - T2, t: T2, explode: 160 },
+    { id: 'bottom-board', name: m.part_bottom_board(), material: 'T1', y: Hl, t: T1, explode: -120 },
+    { id: 'middle-board', name: m.part_middle_board(), material: 'T1', y: middleTop - T1, t: T1, explode: 0 },
+    { id: 'top-board', name: m.part_top_board(), material: 'T2', y: top - T2, t: T2, explode: 150 },
   ] as const;
   for (const board of boards) parts.push({
     id: board.id, name: board.name, category: 'frame', material: board.material,
@@ -136,7 +136,7 @@ export function makeParts(p: Params): Part[] {
   const deskL = L + 2 * Oh;
   parts.push({
     id: 'desk', name: m.part_desk(), category: 'frame', material: 'T1',
-    size: [deskD, T1, deskL], origin: [0, top, -Oh], explode: [0, 310, 0], cuts: [],
+    size: [deskD, T1, deskL], origin: [0, top, -Oh], explode: [0, 300, 0], cuts: [],
     profile: { plane: 'xz', points: [
       [0, 0], ...arc(deskD - R, R, R, -Math.PI / 2, 0),
       ...arc(deskD - R, deskL - R, R, 0, Math.PI / 2), [0, deskL],
@@ -145,7 +145,7 @@ export function makeParts(p: Params): Part[] {
   });
   parts.push({
     id: 'center', name: m.part_center(), category: 'frame', material: 'T1',
-    size: [depth, centerHeight, T1], origin: [Rb, middleTop, b], explode: [80, 100, 0], cuts: [],
+    size: [depth, centerHeight, T1], origin: [Rb, middleTop, b], explode: [0, 75, 0], cuts: [],
   });
   parts.push({
     id: 'back', name: m.part_back(), category: 'backs', material: 'T3',
@@ -164,7 +164,7 @@ export function makeParts(p: Params): Part[] {
     parts.push({
       id: `door-${side}`, name: column ? m.part_door_right() : m.part_door_left(), category: 'doors', material: 'T2',
       size: [T2, doorHeight, Wdf], origin: [D - T2, Hl + Dtol, frontZ],
-      cuts: [], explode: [180, -60, column ? 90 : -90], motion: `door-${side}`,
+      cuts: [], explode: [180, -40, column ? 90 : -90], motion: `door-${side}`,
       note: m.note_door(),
     });
     for (let row = 0; row < 2; row++) {
@@ -172,10 +172,11 @@ export function makeParts(p: Params): Part[] {
       const frontY = top - (row + 1) * Hd;
       const y = drawerBodyY(p, row);
       const drawer = [[m.drawer_left_upper, m.drawer_left_lower], [m.drawer_right_upper, m.drawer_right_lower]][column][row]();
-      const common = { motion: id, explode: [220 + row * 100, row ? -30 : 100, column ? 90 : -90] as V3 };
+      const common = { motion: id, explode: [300, row ? 70 : 150, column ? 90 : -90] as V3 };
+      const [ex, ey, ez] = common.explode;
       parts.push({
         ...common, id: `${id}-front`, name: m.drawer_front({ drawer }), category: 'fronts', material: 'T2',
-        size: [T2, drawerHeight, Wdf], origin: [D - T2, frontY, frontZ], cuts: [],
+        size: [T2, drawerHeight, Wdf], origin: [D - T2, frontY, frontZ], explode: [ex + 110, ey, ez], cuts: [],
         note: row ? m.note_front_lower() : m.note_front_upper(),
       });
       for (let sideIndex = 0; sideIndex < 2; sideIndex++) {
@@ -183,25 +184,25 @@ export function makeParts(p: Params): Part[] {
           ...common, id: `${id}-side-${sideIndex}`, name: (sideIndex ? m.drawer_side_end : m.drawer_side_start)({ drawer }),
           category: 'sides', material: 'T2', size: [Ddb, h, T2],
           origin: [bodyX, y, bodyZ + (sideIndex ? Wdb - T2 : 0)],
-          explode: [common.explode[0], common.explode[1], common.explode[2] + (sideIndex ? 40 : -40)],
+          explode: [ex, ey, ez + (sideIndex ? 40 : -40)],
           cuts: [cut([0, 0, sideIndex ? 0 : T2 - Rz], [Ddb, T3, sideIndex ? Rz : T2], m.cut_bottom_rabbet(), true)],
         });
       }
       parts.push({
         ...common, id: `${id}-sub-front`, name: m.drawer_sub_front({ drawer }), category: 'subFronts', material: 'T2',
         size: [T2, h - T3, Wdb - 2 * T2], origin: [D - 2 * T2, y + T3, bodyZ + T2],
-        explode: [common.explode[0] + 20, common.explode[1], common.explode[2]], cuts: [],
+        explode: [ex + 45, ey, ez], cuts: [],
       });
       parts.push({
         ...common, id: `${id}-back`, name: m.drawer_back({ drawer }), category: 'drawerBacks', material: 'T2',
         size: [T2, h - T3, Wdb - 2 * T2], origin: [bodyX, y + T3, bodyZ + T2],
-        explode: [common.explode[0] - 45, common.explode[1], common.explode[2]], cuts: [],
+        explode: [ex - 50, ey, ez], cuts: [],
       });
       parts.push({
         ...common, id: `${id}-bottom`, name: m.drawer_bottom({ drawer }), category: 'bottoms', material: 'T3',
         size: [Ddb, T3, Wdb - 2 * T2 + 2 * Rz],
         origin: [bodyX, y, bodyZ + T2 - Rz],
-        explode: [common.explode[0], common.explode[1] - 65, common.explode[2]], cuts: [],
+        explode: [ex, ey - 50, ez], cuts: [],
       });
     }
   }

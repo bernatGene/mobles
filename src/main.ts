@@ -277,9 +277,10 @@ function updateHardware() {
     hardware.attached.visible = visible;
     hardware.fixed.visible = hardware.middle.visible = visible && mode !== 'part';
     hardware.fixed.position.copy(home);
-    const support = entries.find(e => e.part.id === hardware.supportId);
-    if (support && mode !== 'part') {
-      hardware.fixed.position.add(new THREE.Vector3(support.part.explode[2], support.part.explode[1], support.part.explode[0]).multiplyScalar(explosion));
+    // Hinges explode with their door, as one unit; rails stay on the board that carries them.
+    const carrier = hardware.links.length ? entry : entries.find(e => e.part.id === hardware.supportId);
+    if (carrier && mode !== 'part') {
+      hardware.fixed.position.add(new THREE.Vector3(carrier.part.explode[2], carrier.part.explode[1], carrier.part.explode[0]).multiplyScalar(explosion));
     }
     hardware.middle.position.copy(hardware.fixed.position).lerp(entry.pivot.position, 0.5);
     hardware.fixed.updateMatrixWorld(true);
@@ -289,7 +290,9 @@ function updateHardware() {
       const direction = end.clone().sub(anchor);
       arm.position.copy(anchor).add(end).multiplyScalar(0.5);
       arm.scale.y = direction.length();
-      arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      direction.normalize();
+      const across = new THREE.Vector3().crossVectors(direction, new THREE.Vector3(0, 1, 0)).normalize();
+      arm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, direction, new THREE.Vector3().crossVectors(across, direction)));
     }
   }
 }
