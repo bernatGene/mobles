@@ -7,7 +7,6 @@ test('solid viewer loads, inspects, moves, rebuilds and exports', async ({ page 
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
-  await expect(page.locator('#visible-count')).toHaveText('34 / 34 visible');
   await page.screenshot({ path: testInfo.outputPath('assembled.png') });
   const hardwareOn = await page.locator('canvas').screenshot();
   await page.locator('#hardware').uncheck();
@@ -26,13 +25,11 @@ test('solid viewer loads, inspects, moves, rebuilds and exports', async ({ page 
   await page.locator('[data-part="center"]').click();
   await expect(page.locator('#inspect h2')).toHaveText('Center panel');
   await expect(page.locator('#inspect')).toContainText('Ø3 × 30 mm');
-  await page.locator('#inspect-part').click();
-  await expect(page.locator('#visible-count')).toHaveText('1 / 34 visible');
+  await page.locator('[data-mode="part"]').click();
   await page.locator('[data-view="side"]').click();
   await page.screenshot({ path: testInfo.outputPath('center-panel.png') });
 
   await page.locator('[data-mode="exploded"]').click();
-  await expect(page.locator('#visible-count')).toHaveText('34 / 34 visible');
   await page.screenshot({ path: testInfo.outputPath('exploded.png') });
   await page.locator('[data-mode="assembled"]').click();
   await page.locator('[data-view="iso"]').click();
@@ -53,21 +50,18 @@ test('solid viewer loads, inspects, moves, rebuilds and exports', async ({ page 
   await page.screenshot({ path: testInfo.outputPath('open.png') });
 
   await page.locator('[data-category="fronts"]').uncheck();
-  await expect(page.locator('#visible-count')).toHaveText('30 / 34 visible');
   await page.locator('#show-all').click();
   await page.locator('[data-tab="parameters"]').click();
   await page.locator('[name="L"]').fill('1200');
   await page.getByRole('button', { name: 'Apply dimensions' }).click();
-  await expect(page.locator('#size-caption')).toHaveText('1,200 × 300 × 950 mm');
   await expect(page.locator('#errors')).toBeEmpty();
   await page.reload();
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
-  await expect(page.locator('#size-caption')).toHaveText('1,200 × 300 × 950 mm');
+  await expect(page.locator('[name="L"]')).toHaveValue('1200');
   await page.locator('[data-tab="parameters"]').click();
   await page.locator('[name="Hd"]').fill('2');
   await page.getByRole('button', { name: 'Apply dimensions' }).click();
   await expect(page.locator('#errors')).not.toBeEmpty();
-  await expect(page.locator('#visible-count')).toHaveText('34 / 34 visible');
   await page.getByRole('button', { name: 'Reset defaults' }).click();
   await expect(page.locator('#errors')).toBeEmpty();
   expect(errors).toEqual([]);
@@ -80,7 +74,6 @@ test('compact layout keeps the canvas and controls accessible', async ({ page })
   await expect(page.locator('canvas')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('[data-mode="part"]').click();
-  await expect(page.locator('#visible-count')).toHaveText('1 / 34 visible');
   await page.locator('[data-page="drawings"]').click();
   await expect(page.locator('#drawing-select')).toBeVisible();
   await expect(page.locator('#drawing-pdf')).toBeVisible();

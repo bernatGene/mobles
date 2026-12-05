@@ -5,15 +5,12 @@ import { drawingSheets, sheetSvg, type Sheet } from './drawings';
 import { zoomable } from './zoom';
 import { labelledGroups } from './nesting';
 
-export function createDrawingPage(container: HTMLElement, api: ManifoldToplevel, getParts: () => Part[]) {
+export function createDrawingPage(container: HTMLElement, actions: HTMLElement, api: ManifoldToplevel, getParts: () => Part[]) {
+  actions.innerHTML = `<button id="drawing-pdf">${m.download_pdf()}</button><button id="drawing-set">${m.all_sheets_pdf()}</button>`;
   container.innerHTML = `
-    <div class="drawing-toolbar">
-      <h2>${m.drawings_title()}</h2>
-      <div class="drawing-actions"><button id="drawing-pdf">${m.download_pdf()}</button><button id="drawing-set">${m.all_sheets_pdf()}</button></div>
-    </div>
     <div class="drawing-workspace">
-      <aside class="drawing-sidebar"><label class="drawing-select-label" for="drawing-select">${m.drawing_part()}</label><select id="drawing-select"></select>
-        <h3>${m.sheet_pieces()}</h3><ul id="drawing-members"></ul>
+      <aside class="drawing-sidebar"><select id="drawing-select" aria-label="${m.drawing_part()}"></select>
+        <ul id="drawing-members"></ul>
         <p id="drawing-status" role="status"></p>
       </aside>
       <div class="drawing-paper-area"><button id="drawing-prev" class="drawing-nav" aria-label="${m.previous_sheet()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="drawing-paper"></div><button id="drawing-next" class="drawing-nav" aria-label="${m.next_sheet()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -45,7 +42,7 @@ export function createDrawingPage(container: HTMLElement, api: ManifoldToplevel,
   query('#drawing-prev').onclick = () => step(-1);
   query('#drawing-next').onclick = () => step(1);
   const pdf = async (pages: Sheet[]) => {
-    const buttons = container.querySelectorAll<HTMLButtonElement>('.drawing-actions button');
+    const buttons = actions.querySelectorAll('button');
     buttons.forEach(b => b.disabled = true);
     const staging = document.createElement('div');
     staging.className = 'drawing-export-staging';
@@ -73,8 +70,8 @@ export function createDrawingPage(container: HTMLElement, api: ManifoldToplevel,
       buttons.forEach(b => b.disabled = false);
     }
   };
-  query('#drawing-pdf').onclick = () => pdf([current()]);
-  query('#drawing-set').onclick = () => pdf([...sheets]);
+  actions.querySelector<HTMLElement>('#drawing-pdf')!.onclick = () => pdf([current()]);
+  actions.querySelector<HTMLElement>('#drawing-set')!.onclick = () => pdf([...sheets]);
   return {
     refresh() {
       const parts = getParts();

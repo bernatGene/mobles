@@ -34,24 +34,25 @@ document.documentElement.lang = getLocale();
 document.title = m.page_title();
 $('#app').innerHTML = `
   <header>
-    <h1>Consola entrada</h1>
     <nav class="page-tabs" aria-label="${m.nav_label()}"><button data-page="assembly" class="active">${m.nav_assembly()}</button><button data-page="drawings">${m.nav_drawings()}</button><button data-page="nesting">${m.nav_nesting()}</button></nav>
+    <div class="drawing-actions" data-actions="assembly"><button id="download-3dm">${m.download_3dm()}</button></div>
+    <div class="drawing-actions" data-actions="drawings" hidden></div>
+    <div class="drawing-actions" data-actions="nesting" hidden></div>
     <div class="segmented locales">${locales.map(locale => `<button data-locale="${locale}" class="${locale === getLocale() ? 'active' : ''}">${locale.toUpperCase()}</button>`).join('')}</div>
   </header>
   <div id="assembly-page">
-  <div class="drawing-toolbar"><h2>${m.assembly_title()}</h2><div class="drawing-actions"><button id="download-3dm">${m.download_3dm()}</button></div></div>
   <main>
     <aside class="left-panel">
-      <section><div class="section-heading"><h2>${m.view()}</h2><span>01</span></div>
+      <section><div class="section-heading"><h2>${m.view()}</h2></div>
         <div class="segmented" id="modes"><button data-mode="assembled" class="active">${m.mode_assembled()}</button><button data-mode="exploded">${m.mode_exploded()}</button><button data-mode="part">${m.mode_part()}</button></div>
-        <label class="slider-label">${m.explode()} <output id="explode-value">0%</output><input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+        <label class="slider-label" id="explode-label" hidden>${m.explode()} <output id="explode-value">0%</output><input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
         <div class="view-buttons"><button data-view="iso">3D</button><button data-view="front">${m.view_front()}</button><button data-view="back">${m.view_back()}</button><button data-view="top">${m.view_top()}</button><button data-view="side">${m.view_side()}</button><button data-view="fit">${m.view_fit()}</button></div>
       </section>
-      <section><div class="section-heading"><h2>${m.movement()}</h2><span>02</span></div>
+      <section><div class="section-heading"><h2>${m.movement()}</h2></div>
         <label class="slider-label">${m.doors()} <output id="doors-value">0°</output><input id="doors" type="range" min="0" max="110" step="1" value="0"></label>
         ${drawerControls.map(([id, label]) => `<label class="slider-label">${label}<output id="${id}-value">0%</output><input id="${id}" data-drawer="${id}" type="range" min="0" max="1" step="0.01" value="0"></label>`).join('')}
       </section>
-      <section class="parts-section"><div class="section-heading"><h2>${m.pieces()}</h2><span id="part-count">—</span></div>
+      <section class="parts-section"><div class="section-heading"><h2>${m.pieces()}</h2></div>
         <div class="small-actions"><button id="show-all">${m.show_all()}</button><button id="isolate">${m.isolate_selected()}</button><button id="hide">${m.hide_selected()}</button></div>
         <div class="checks">
           ${Object.entries(categories).map(([id, name]) => `<label><input type="checkbox" data-category="${id}" checked><span>${name}</span></label>`).join('')}
@@ -61,17 +62,14 @@ $('#app').innerHTML = `
       </section>
     </aside>
     <div id="viewport">
-      <div class="viewport-caption"><span id="size-caption"></span></div>
       <button id="measure" class="fab" aria-pressed="false" aria-label="${m.measure()}" data-tip="${m.measure()}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"/></svg></button>
       <div id="loading">${m.loading()}</div>
-      <div class="viewport-footer"><span>${m.viewport_help()}</span><span id="visible-count"></span></div>
-      <div class="display-controls"><label><input id="edges" type="checkbox" checked> ${m.edges()}</label><label><input id="ghost" type="checkbox"> ${m.ghost_others()}</label><label><input id="guides" type="checkbox" checked> ${m.guides()}</label><label><input id="hardware" type="checkbox" checked> ${m.hardware()}</label><label><input id="joinery" type="checkbox"> ${m.joinery()}</label></div>
+      <div class="display-controls"><label><input id="ghost" type="checkbox"> ${m.ghost_others()}</label><label><input id="hardware" type="checkbox" checked> ${m.hardware()}</label><label><input id="joinery" type="checkbox"> ${m.joinery()}</label></div>
     </div>
     <aside class="right-panel">
       <div class="tabs"><button data-tab="inspect" class="active">${m.tab_inspect()}</button><button data-tab="parameters">${m.tab_parameters()}</button></div>
-      <div id="inspect" class="tab-content"><div class="empty-state">${m.inspect_empty()}</div></div>
+      <div id="inspect" class="tab-content"></div>
       <div id="parameters" class="tab-content" hidden>
-        <p class="muted">${m.parameters_note()}</p>
         <form id="parameter-form"><div class="parameter-fields">${Object.entries(params).map(([key, value]) => `<label><span><b>${key}</b> ${parameterLabels[key as keyof Params]}</span><input name="${key}" type="number" step="any" min="0" required value="${value}"></label>`).join('')}</div>
         <div id="errors" role="alert"></div><button class="primary" type="submit">${m.apply_dimensions()}</button></form>
         <div class="small-actions"><button id="reset">${m.reset_defaults()}</button><button id="save-params">${m.export_json()}</button><button id="load-params">${m.import_json()}</button></div>
@@ -156,19 +154,8 @@ function clearGuides() {
 function makeGuides() {
   clearGuides();
   const grid = new THREE.GridHelper(Math.max(params.L, params.D) * 3, 30, '#9baaa0', '#c7d0c7');
-  grid.position.set(params.L / 2, -0.3, params.D / 2);
+  grid.position.y = -0.3;
   guides.add(grid);
-  const vertices: number[] = [];
-  const line = (a: number[], b: number[]) => vertices.push(...a, ...b);
-  line([-80, 0, 0], [-80, params.H, 0]);
-  line([-90, 0, 0], [-70, 0, 0]);
-  line([-90, params.H, 0], [-70, params.H, 0]);
-  line([0, 0, params.D + 80], [params.L, 0, params.D + 80]);
-  line([0, 0, params.D + 70], [0, 0, params.D + 90]);
-  line([params.L, 0, params.D + 70], [params.L, 0, params.D + 90]);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  guides.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#83988c' })));
 }
 
 function clearModel() {
@@ -186,11 +173,11 @@ function clearModel() {
 
 const api = await Module({ locateFile: () => wasmUrl });
 api.setup();
-const drawingPage = createDrawingPage($('#drawings-page'), api, () => entries.map(entry => entry.part));
-const nestingPage = createNestingPage($('#nesting-page'), api, () => entries.map(entry => entry.part));
+const drawingPage = createDrawingPage($('#drawings-page'), $('[data-actions="drawings"]'), api, () => entries.map(entry => entry.part));
+const nestingPage = createNestingPage($('#nesting-page'), $('[data-actions="nesting"]'), api, () => entries.map(entry => entry.part));
 document.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(button => button.onclick = () => {
   const page = button.dataset.page;
-  for (const id of ['assembly', 'drawings', 'nesting']) $(`#${id}-page`).hidden = id !== page;
+  for (const id of ['assembly', 'drawings', 'nesting']) $(`#${id}-page`).hidden = $(`[data-actions="${id}"]`).hidden = id !== page;
   document.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(tab => tab.classList.toggle('active', tab === button));
   if (page === 'drawings') drawingPage.show(selected);
   if (page === 'nesting') nestingPage.show(selected);
@@ -240,8 +227,6 @@ function build() {
   if (selected && !entries.some(e => e.part.id === selected)) selected = null;
   makeGuides();
   $('#loading').hidden = true;
-  $('#part-count').textContent = m.piece_count({ count: parts.length });
-  $('#size-caption').textContent = `${format(params.L)} × ${format(params.D)} × ${format(params.H)} mm`;
   const d = dimensions(params);
   $('#derived').innerHTML = `<dl>${Object.entries(d).map(([key, value]) => `<dt>${key}</dt><dd>${format(value)} mm</dd>`).join('')}</dl>`;
   updateTransforms();
@@ -275,7 +260,7 @@ function updateTransforms() {
     }
   }
   ground.visible = mode !== 'part';
-  guides.visible = mode !== 'part' && $('#guides').matches(':checked');
+  guides.visible = mode !== 'part';
   $('#explode-value').textContent = `${Math.round(explosion * 100)}%`;
   $('#doors-value').textContent = `${doorAngle}°`;
   for (const [id] of drawerControls) $(`#${id}-value`).textContent = `${Math.round(drawerTravel[id] * 100)}%`;
@@ -310,13 +295,11 @@ function updateHardware() {
 }
 
 function updateVisibility() {
-  let count = 0;
   const ghost = $('#ghost').matches(':checked');
   const joinery = $('#joinery').matches(':checked');
   for (const entry of entries) {
     const active = selected === entry.part.id;
     entry.pivot.visible = mode === 'part' ? active : visibleCategories.has(entry.part.category) && !hidden.has(entry.part.id) && (!isolated || active);
-    if (entry.pivot.visible) count++;
     entry.joinery.visible = joinery;
     const ghosted = joinery || ghost && !!selected && !active;
     const material = entry.mesh.material;
@@ -327,9 +310,8 @@ function updateVisibility() {
     entry.mesh.castShadow = entry.mesh.receiveShadow = !ghosted;
     entry.mesh.material.emissive.set(active ? '#4e3419' : '#000000');
     entry.mesh.material.emissiveIntensity = active ? 0.25 : 0;
-    entry.edges.visible = $('#edges').matches(':checked') && (!ghost || !selected || active);
+    entry.edges.visible = !ghost || !selected || active;
   }
-  $('#visible-count').textContent = m.visible_count({ count, total: entries.length });
   $('#isolate').classList.toggle('active', isolated);
   updateHardware();
 }
@@ -353,19 +335,15 @@ function holeGroups(part: Part) {
 
 function inspect() {
   const entry = entries.find(e => e.part.id === selected);
-  if (!entry) { $('#inspect').innerHTML = `<div class="empty-state">${m.inspect_empty()}</div>`; return; }
+  if (!entry) { $('#inspect').innerHTML = ''; return; }
   const p = entry.part;
-  $('#inspect').innerHTML = `<span class="eyebrow">${categories[p.category]} · ${p.material}</span><h2>${p.name}</h2>
+  $('#inspect').innerHTML = `<h2>${p.name}</h2>
     <h3>${m.rectangular_blank()}</h3><dl>${p.size.map((value, i) => `<dt>${[m.axis_depth(), m.axis_height(), m.axis_wall()][i]}</dt><dd>${format(value)} mm</dd>`).join('')}</dl>
     <h3>${m.assembly_origin()}</h3><p class="coordinates">(${p.origin.map(format).join(', ')}) mm</p>    ${p.note ? `<p>${p.note}</p>` : ''}
     <h3>${m.machining()}</h3>
     ${p.profile ? `<p>${p.profile.plane === 'xz' ? m.outline_rounded() : m.outline_chamfered()}</p>` : ''}
     ${p.cuts.length || p.profileCuts ? `<ul class="cut-list">${(p.profileCuts ?? []).map(cut => `<li><b>${cut.label}</b><span>${m.through_cut()}</span></li>`).join('')}${p.cuts.map(cut => `<li><b>${cut.label}</b><span>${cut.groove ? m.partial_groove() : m.through_cut()}</span><code>${cut.min.map(format).join(', ')}<br>→ ${cut.max.map(format).join(', ')}</code></li>`).join('')}</ul>` : !p.profile ? `<p class="muted">${m.no_cuts()}</p>` : ''}
-    ${holeGroups(p).length ? `<h3>${m.holes()}</h3><ul class="cut-list">${holeGroups(p).map(([label, count]) => `<li><b>${label}</b><span>× ${count}</span></li>`).join('')}</ul>` : ''}
-    <button id="inspect-part" class="primary">${m.view_piece_alone()}</button>
-    <button id="inspect-hide">${m.hide_selected()}</button>`;
-  $('#inspect-part').onclick = () => setMode('part');
-  $('#inspect-hide').onclick = () => $('#hide').click();
+    ${holeGroups(p).length ? `<h3>${m.holes()}</h3><ul class="cut-list">${holeGroups(p).map(([label, count]) => `<li><b>${label}</b><span>× ${count}</span></li>`).join('')}</ul>` : ''}`;
 }
 
 function select(id: string) {
@@ -379,6 +357,7 @@ function setMode(next: string) {
   if (mode === 'part' && !selected) selected = entries[0]?.part.id ?? null;
   explosion = mode === 'exploded' ? Math.max(explosion, 0.65) : 0;
   $<HTMLInputElement>('#explode').value = String(explosion);
+  $('#explode-label').hidden = mode !== 'exploded';
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-mode]')) button.classList.toggle('active', button.dataset.mode === mode);
   updateTransforms(); updateVisibility(); renderList(); inspect(); fitCamera();
 }
@@ -464,11 +443,9 @@ $('#hide').onclick = () => {
   if (mode === 'part') setMode('assembled');
   updateVisibility(); renderList(); inspect();
 };
-for (const id of ['edges', 'ghost', 'guides', 'hardware', 'joinery']) $(`#${id}`).onchange = () => { updateVisibility(); updateTransforms(); };
+for (const id of ['ghost', 'hardware', 'joinery']) $(`#${id}`).onchange = () => { updateVisibility(); updateTransforms(); };
 $('#explode').oninput = () => {
   explosion = Number($<HTMLInputElement>('#explode').value);
-  mode = explosion > 0 ? 'exploded' : 'assembled';
-  document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === mode));
   updateTransforms(); updateVisibility();
 };
 $('#doors').oninput = () => { doorAngle = Number($<HTMLInputElement>('#doors').value); updateTransforms(); };
@@ -511,7 +488,6 @@ function applyParams(candidate: Params) {
   $('#errors').textContent = '';
   try { localStorage.setItem('consola-entrada-params-v2', JSON.stringify(params)); } catch { /* Storage is optional. */ }
   syncFields(); fitCamera();
-  toast(m.geometry_rebuilt());
 }
 
 $('#parameter-form').onsubmit = event => {

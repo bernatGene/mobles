@@ -93,12 +93,12 @@ function sheetSvg(sheet: StockSheet, index: number, total: number) {
   </svg>`;
 }
 
-export function createNestingPage(container: HTMLElement, api: ManifoldToplevel, getParts: () => Part[]) {
+export function createNestingPage(container: HTMLElement, actions: HTMLElement, api: ManifoldToplevel, getParts: () => Part[]) {
+  actions.innerHTML = `<button id="nesting-dxf">${m.download_dxf()}</button><button id="nesting-set">${m.all_sheets_dxf()}</button>`;
   container.innerHTML = `
-    <div class="drawing-toolbar"><h2>${m.nesting_title()}</h2><div class="drawing-actions"><button id="nesting-dxf">${m.download_dxf()}</button><button id="nesting-set">${m.all_sheets_dxf()}</button></div></div>
     <div class="drawing-workspace">
-      <aside class="drawing-sidebar"><label class="drawing-select-label" for="nesting-select">${m.nesting_sheet()}</label><select id="nesting-select"></select>
-        <h3>${m.nesting_parts()}</h3><ul id="nesting-members" class="nesting-list"></ul>
+      <aside class="drawing-sidebar"><select id="nesting-select" aria-label="${m.nesting_sheet()}"></select>
+        <ul id="nesting-members" class="nesting-list"></ul>
         <h3>${m.nesting_totals()}</h3><ul id="nesting-totals" class="nesting-list"></ul>
         <ul id="nesting-status" role="status"></ul>
       </aside>
@@ -152,12 +152,12 @@ export function createNestingPage(container: HTMLElement, api: ManifoldToplevel,
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
-  query('#nesting-dxf').onclick = () => {
+  actions.querySelector<HTMLElement>('#nesting-dxf')!.onclick = () => {
     if (!nesting) update();
     download(active);
   };
   // Browsers drop rapid successive downloads, so space them out.
-  query('#nesting-set').onclick = () => {
+  actions.querySelector<HTMLElement>('#nesting-set')!.onclick = () => {
     if (!nesting) update();
     nesting!.sheets.forEach((_, i) => setTimeout(() => download(i), i * 300));
   };
