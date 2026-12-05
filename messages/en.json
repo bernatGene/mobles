@@ -45,6 +45,7 @@
   "outline_chamfered": "Outline: chamfered bottom corners, clearing the rounded ends of the side-board rabbets.",
   "partial_groove": "Partial-depth groove",
   "through_cut": "Through cut",
+  "view_piece_alone": "View this piece alone",
   "no_cuts": "No cuts.",
   "select_piece_first": "Select a piece first.",
   "export_failed": "Export failed: {error}",

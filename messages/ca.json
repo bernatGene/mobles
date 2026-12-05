@@ -45,6 +45,7 @@
   "outline_chamfered": "Contorn: cantonades inferiors xamfranades, per salvar els extrems arrodonits dels galzes dels laterals.",
   "partial_groove": "Ranura de fondària parcial",
   "through_cut": "Tall passant",
+  "view_piece_alone": "Mostra només aquesta peça",
   "no_cuts": "Sense talls.",
   "select_piece_first": "Primer selecciona una peça.",
   "export_failed": "Ha fallat l'exportació: {error}",

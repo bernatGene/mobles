@@ -12,6 +12,7 @@ button:disabled { opacity: .5; cursor: wait; }
 .page-tabs button.active { background: #354a3c; border-color: #6a8068; }
 button.primary { background: #c6d4ab; color: #202c24; border: none; width: 100%; font-weight: 700; margin-top: 12px; }
 button.primary:hover { background: #e0e8c9; }
+#inspect-hide { width: 100%; margin-top: 8px; }
 header { height: 56px; padding: 0 24px; border-bottom: 1px solid #38433d; display: flex; align-items: center; gap: 24px; }
 main { display: grid; grid-template-columns: 270px minmax(0, 1fr) 300px; height: calc(100dvh - 56px); min-height: 480px; }
 aside { min-height: 0; background: #1e2822; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4d6051 #1e2822; }

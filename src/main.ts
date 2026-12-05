@@ -346,7 +346,11 @@ function inspect() {
     <h3>${m.machining()}</h3>
     ${p.profile ? `<p>${p.profile.plane === 'xz' ? m.outline_rounded() : m.outline_chamfered()}</p>` : ''}
     ${p.cuts.length || p.profileCuts ? `<ul class="cut-list">${(p.profileCuts ?? []).map(cut => `<li><b>${cut.label}</b><span>${m.through_cut()}</span></li>`).join('')}${p.cuts.map(cut => `<li><b>${cut.label}</b><span>${cut.groove ? m.partial_groove() : m.through_cut()}</span><code>${cut.min.map(format).join(', ')}<br>→ ${cut.max.map(format).join(', ')}</code></li>`).join('')}</ul>` : !p.profile ? `<p class="muted">${m.no_cuts()}</p>` : ''}
-    ${holeGroups(p).length ? `<h3>${m.holes()}</h3><ul class="cut-list">${holeGroups(p).map(([label, count]) => `<li><b>${label}</b><span>× ${count}</span></li>`).join('')}</ul>` : ''}`;
+    ${holeGroups(p).length ? `<h3>${m.holes()}</h3><ul class="cut-list">${holeGroups(p).map(([label, count]) => `<li><b>${label}</b><span>× ${count}</span></li>`).join('')}</ul>` : ''}
+    <button id="inspect-part" class="primary">${m.view_piece_alone()}</button>
+    <button id="inspect-hide">${m.hide_selected()}</button>`;
+  $('#inspect-part').onclick = () => setMode('part');
+  $('#inspect-hide').onclick = () => $('#hide').click();
 }
 
 function select(id: string) {
