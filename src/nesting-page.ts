@@ -29,43 +29,29 @@ function annotations(sheet: StockSheet, index: number, total: number) {
   return { header, legend: (Object.keys(operations) as Operation[]).filter(o => used.has(o)).map(o => ({ operation: o, name: names[o] })) };
 }
 
-// All sheets in one drawing, in a grid 200 apart like the woodworker's example, each with its header and legend.
-function nestingDxf(sheets: StockSheet[]) {
+function nestingDxf(sheet: StockSheet, index: number, total: number) {
   const dxf = createDxf();
-  const columns = 3, spacing = 200, cap = TEXT * 0.72;
-  const rows = Array.from({ length: Math.ceil(sheets.length / columns) }, (_, r) => sheets.slice(r * columns, (r + 1) * columns));
-  const heights = rows.map(row => Math.max(...row.map(s => s.size[1])));
-  let top = heights.reduce((sum, h) => sum + h + spacing, -spacing);
-  const extents: [number, number, number, number] = [0, 0, Math.max(...rows.map(row => row.reduce((sum, s) => sum + s.size[0] + spacing, -spacing))), top];
-  rows.forEach((row, r) => {
-    let left = 0;
-    for (const sheet of row) {
-      const [W, H] = sheet.size;
-      const [ox, oy] = [left, top - heights[r]];
-      const at = ([x, y]: V2): V2 => [ox + x, oy + y];
-      const aci = (operation: Operation) => operations[operation].aci;
-      dxf.polyline([[0, 0], [W, 0], [W, H], [0, H]].map(p => at(p as V2)), aci('cut'), true);
-      for (const p of sheet.placements) {
-        const moved = (loop: Vertex[]) => loop.map((v): Vertex => [...at(place(p, v)), v[2] ?? 0]);
-        p.flat.pockets.forEach(loop => dxf.loop(moved(loop), aci('pocket')));
-        p.flat.outline.forEach(loop => dxf.loop(moved(loop), aci('cut')));
-        p.flat.holes.forEach(hole => dxf.circle(at(place(p, hole.at)), hole.diameter / 2, aci(hole.operation)));
-        dxf.text(p.flat.label, at(place(p, p.flat.labelAt)), p.flat.labelSize * 0.72, 7, { middle: true, central: true, rotation: p.rotation });
-      }
-      const { header, legend } = annotations(sheet, sheets.indexOf(sheet), sheets.length);
-      dxf.text(header, at([0, H + 30]), cap, 7);
-      let x = 0;
-      for (const { operation, name } of legend) {
-        if (operation === 'pocket') dxf.polyline([[x, -70], [x + 60, -70], [x + 60, -70 + cap], [x, -70 + cap]].map(p => at(p as V2)), aci(operation), true);
-        else dxf.line(at([x, -70 + TEXT / 3]), at([x + 60, -70 + TEXT / 3]), aci(operation));
-        dxf.text(name, at([x + 80, -70]), cap, 7);
-        x += 80 + name.length * TEXT * 0.56 + 70;
-      }
-      left += W + spacing;
-    }
-    top -= heights[r] + spacing;
-  });
-  return dxf.toBlob(extents);
+  const cap = TEXT * 0.72;
+  const [W, H] = sheet.size;
+  const aci = (operation: Operation) => operations[operation].aci;
+  dxf.polyline([[0, 0], [W, 0], [W, H], [0, H]], aci('cut'), true);
+  for (const p of sheet.placements) {
+    const moved = (loop: Vertex[]) => loop.map((v): Vertex => [...place(p, v), v[2] ?? 0]);
+    p.flat.pockets.forEach(loop => dxf.loop(moved(loop), aci('pocket')));
+    p.flat.outline.forEach(loop => dxf.loop(moved(loop), aci('cut')));
+    p.flat.holes.forEach(hole => dxf.circle(place(p, hole.at), hole.diameter / 2, aci(hole.operation)));
+    dxf.text(p.flat.label, place(p, p.flat.labelAt), p.flat.labelSize * 0.72, 7, { middle: true, central: true, rotation: p.rotation });
+  }
+  const { header, legend } = annotations(sheet, index, total);
+  dxf.text(header, [0, H + 30], cap, 7);
+  let x = 0;
+  for (const { operation, name } of legend) {
+    if (operation === 'pocket') dxf.polyline([[x, -70], [x + 60, -70], [x + 60, -70 + cap], [x, -70 + cap]], aci(operation), true);
+    else dxf.line([x, -70 + TEXT / 3], [x + 60, -70 + TEXT / 3], aci(operation));
+    dxf.text(name, [x + 80, -70], cap, 7);
+    x += 80 + name.length * TEXT * 0.56 + 70;
+  }
+  return dxf.toBlob([0, -70, Math.max(W, x), H + 30 + cap]);
 }
 
 function sheetSvg(sheet: StockSheet, index: number, total: number) {
@@ -109,7 +95,7 @@ function sheetSvg(sheet: StockSheet, index: number, total: number) {
 
 export function createNestingPage(container: HTMLElement, api: ManifoldToplevel, getParts: () => Part[]) {
   container.innerHTML = `
-    <div class="drawing-toolbar"><h2>${m.nesting_title()}</h2><div class="drawing-actions"><button id="nesting-dxf">${m.download_dxf()}</button></div></div>
+    <div class="drawing-toolbar"><h2>${m.nesting_title()}</h2><div class="drawing-actions"><button id="nesting-dxf">${m.download_dxf()}</button><button id="nesting-set">${m.all_sheets_dxf()}</button></div></div>
     <div class="drawing-workspace">
       <aside class="drawing-sidebar"><label class="drawing-select-label" for="nesting-select">${m.nesting_sheet()}</label><select id="nesting-select"></select>
         <h3>${m.nesting_parts()}</h3><ul id="nesting-members" class="nesting-list"></ul>
@@ -158,11 +144,22 @@ export function createNestingPage(container: HTMLElement, api: ManifoldToplevel,
     active = (active + offset + total) % total;
     render();
   };
-  query('#nesting-dxf').onclick = () => {
-    if (!nesting) update();
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(nestingDxf(nesting!.sheets)), download: 'consola-entrada-nesting.dxf' });
+  const download = (index: number) => {
+    const { sheets } = nesting!;
+    const sheet = sheets[index];
+    const name = `consola-entrada-nesting-${index + 1}-${sheet.material}-${fmt(sheet.placements[0].flat.thickness)}mm.dxf`;
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(nestingDxf(sheet, index, sheets.length)), download: name });
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  query('#nesting-dxf').onclick = () => {
+    if (!nesting) update();
+    download(active);
+  };
+  // Browsers drop rapid successive downloads, so space them out.
+  query('#nesting-set').onclick = () => {
+    if (!nesting) update();
+    nesting!.sheets.forEach((_, i) => setTimeout(() => download(i), i * 300));
   };
   query('#nesting-prev').onclick = () => step(-1);
   query('#nesting-next').onclick = () => step(1);
