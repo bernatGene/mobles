@@ -10,6 +10,7 @@ import { makeHardware, disposeHardware, makeJoinery, disposeJoinery, type Cosmet
 import { makeJoinery as joineryItems } from './joinery';
 import { createDrawingPage } from './drawing-page';
 import { createNestingPage } from './nesting-page';
+import { createMeasure } from './measure';
 import { m } from './paraglide/messages.js';
 import { getLocale, locales, setLocale } from './paraglide/runtime.js';
 import './style.css';
@@ -60,7 +61,8 @@ $('#app').innerHTML = `
       </section>
     </aside>
     <div id="viewport">
-      <div class="viewport-caption"><span id="view-name">${m.assembled_view()}</span><span id="size-caption"></span></div>
+      <div class="viewport-caption"><span id="size-caption"></span></div>
+      <button id="measure" class="fab" aria-pressed="false" aria-label="${m.measure()}" data-tip="${m.measure()}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"/></svg></button>
       <div id="loading">${m.loading()}</div>
       <div class="viewport-footer"><span>${m.viewport_help()}</span><span id="visible-count"></span></div>
       <div class="display-controls"><label><input id="edges" type="checkbox" checked> ${m.edges()}</label><label><input id="ghost" type="checkbox"> ${m.ghost_others()}</label><label><input id="guides" type="checkbox" checked> ${m.guides()}</label><label><input id="hardware" type="checkbox" checked> ${m.hardware()}</label><label><input id="joinery" type="checkbox"> ${m.joinery()}</label></div>
@@ -277,9 +279,9 @@ function updateTransforms() {
   $('#explode-value').textContent = `${Math.round(explosion * 100)}%`;
   $('#doors-value').textContent = `${doorAngle}°`;
   for (const [id] of drawerControls) $(`#${id}-value`).textContent = `${Math.round(drawerTravel[id] * 100)}%`;
-  $('#view-name').textContent = mode === 'part' ? m.individual_piece() : explosion > 0 ? m.exploded_view() : m.assembled_view();
   model.updateMatrixWorld(true);
   updateHardware();
+  measure.clear();
 }
 
 function updateHardware() {
@@ -475,15 +477,23 @@ document.querySelectorAll<HTMLInputElement>('[data-drawer]').forEach(input => in
   updateTransforms();
 });
 
+const pickable = () => {
+  const joinery = $('#joinery').matches(':checked');
+  return entries.filter(e => e.pivot.visible && (joinery || !e.mesh.material.transparent)).map(e => e.mesh);
+};
+const measure = createMeasure({ scene, camera, canvas: renderer.domElement, overlay: viewport, meshes: pickable, floor: () => ground.visible, format });
+$('#measure').onclick = () => {
+  measure.toggle(!measure.active);
+  $('#measure').setAttribute('aria-pressed', String(measure.active));
+};
 const raycaster = new THREE.Raycaster();
 let down = new THREE.Vector2();
 renderer.domElement.addEventListener('pointerdown', event => { down.set(event.clientX, event.clientY); });
 renderer.domElement.addEventListener('pointerup', event => {
-  if (event.button !== 0 || down.distanceTo(new THREE.Vector2(event.clientX, event.clientY)) > 5) return;
+  if (measure.active || event.button !== 0 || down.distanceTo(new THREE.Vector2(event.clientX, event.clientY)) > 5) return;
   const rect = renderer.domElement.getBoundingClientRect();
   raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
-  const joinery = $('#joinery').matches(':checked');
-  const hits = raycaster.intersectObjects(entries.filter(e => e.pivot.visible && (joinery || !e.mesh.material.transparent)).map(e => e.mesh));
+  const hits = raycaster.intersectObjects(pickable());
   if (hits[0]) select(hits[0].object.userData.partId);
 });
 
@@ -547,4 +557,4 @@ try {
   $('#loading').textContent = m.build_failed({ error: String(error) });
   throw error;
 }
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+renderer.setAnimationLoop(() => { controls.update(); measure.update(); renderer.render(scene, camera); });

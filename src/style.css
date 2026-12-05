@@ -46,7 +46,7 @@ input[type=search] { width: 100%; background: #162019; border: 1px solid #3c4b40
 .part-row small { color: #8fa28f; font-family: 'IBM Plex Mono', monospace; font-size: 8px; }
 #viewport { min-width: 0; position: relative; overflow: hidden; }
 canvas { display: block; touch-action: none; }
-.viewport-caption { position: absolute; left: 24px; right: 24px; top: 24px; display: flex; justify-content: space-between; gap: 15px; color: #586a5b; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1px; pointer-events: none; }
+.viewport-caption { position: absolute; left: 24px; right: 24px; top: 24px; display: flex; justify-content: flex-end; gap: 15px; color: #586a5b; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1px; pointer-events: none; }
 #size-caption { letter-spacing: 0; text-align: right; }
 .viewport-footer { position: absolute; bottom: 18px; left: 24px; right: 24px; display: flex; justify-content: space-between; color: #617263; font-size: 9px; pointer-events: none; gap: 15px; }
 .display-controls { position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 24px); gap: 16px; border: 1px solid #c3cbbf; border-radius: 6px; padding: 10px 15px; background: #f7f8f1e8; color: #495e4e; box-shadow: 0 3px 15px #203b2510; white-space: nowrap; }
@@ -116,10 +116,16 @@ dd { margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color:
 #nesting-status { padding-left: 16px; color: #f0bca4; }
 #nesting-status li { color: #f0bca4; }
 @media (min-width: 1700px) { main { grid-template-columns: 290px minmax(0, 1fr) 330px; } }
-@media (max-width: 1100px) { main { grid-template-columns: 225px minmax(0, 1fr) 260px; } section { padding: 16px 12px; } .tab-content { padding: 20px 14px; } .viewport-caption { flex-direction: column; gap: 5px; } #size-caption { text-align: left; } .viewport-footer > span:first-child { max-width: 150px; } }
+@media (max-width: 1100px) { main { grid-template-columns: 225px minmax(0, 1fr) 260px; } section { padding: 16px 12px; } .tab-content { padding: 20px 14px; } .viewport-footer > span:first-child { max-width: 150px; } }
 @media (max-width: 800px) { header { padding: 0 16px; height: 68px; gap: 10px; } h1 { font-size: 17px; } main { height: auto; min-height: calc(100dvh - 68px); grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: calc(75dvh - 68px) auto; } #viewport { grid-column: 2; grid-row: 1; } .left-panel { grid-column: 1; grid-row: 1 / 3; max-height: calc(100dvh - 68px); position: sticky; top: 0; } .right-panel { grid-column: 2; grid-row: 2; min-height: 260px; } .viewport-footer { display: none; } .display-controls { bottom: 15px; gap: 9px; padding: 8px; } }
 @media (max-width: 500px) { main { display: flex; flex-direction: column; } #viewport { height: 65dvh; order: 0; } .left-panel { position: static; max-height: none; order: 2; } .right-panel { order: 1; border-bottom: 1px solid #38433d; } #part-list { max-height: 250px; overflow: auto; } }
 @media (max-width: 1000px) { .drawing-toolbar { align-items: flex-start; flex-direction: column; gap: 12px; } }
 @media (max-width: 800px) { #drawings-page, #nesting-page { height: calc(100dvh - 68px); } .drawing-workspace { grid-template-columns: 200px minmax(0, 1fr); } .drawing-paper-area { padding: 15px; } .drawing-toolbar { padding: 16px; } }
 @media (max-width: 600px) { header { flex-wrap: wrap; height: auto; min-height: 68px; padding-top: 10px; padding-bottom: 10px; gap: 8px; } .page-tabs { gap: 0; } .page-tabs button { font-size: 11px; padding: 7px; } .drawing-workspace { display: flex; flex-direction: column; overflow: auto; } .drawing-sidebar { overflow: visible; padding: 18px; } .drawing-sidebar h3, #drawing-members { display: none; } .drawing-paper-area { overflow: auto; flex: 1; min-height: 490px; } }
 @media (max-width: 800px) { #assembly-page { height: auto; } #assembly-page main { flex: none; min-height: calc(100dvh - 68px); } }
+.measure-dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid #1f6fff; background: #fff; pointer-events: none; }
+.measure-label { position: absolute; transform: translate(-50%, -50%); padding: 3px 7px; border-radius: 4px; background: #1f6fff; color: #fff; font: 12px 'IBM Plex Mono', monospace; white-space: nowrap; pointer-events: none; }
+.fab { position: absolute; top: 16px; left: 16px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid #c3cbbf; border-radius: 6px; background: #f7f8f1; color: #495e4e; box-shadow: 0 3px 12px #203b2526; cursor: pointer; }
+.fab[aria-pressed="true"] { background: #1f6fff; border-color: #1f6fff; color: #fff; }
+.fab::after { content: attr(data-tip); position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); padding: 5px 8px; border-radius: 4px; background: #1c3326; color: #e2eccb; font-size: 11px; white-space: nowrap; pointer-events: none; opacity: 0; }
+.fab:hover::after, .fab:focus-visible::after { opacity: 1; }
