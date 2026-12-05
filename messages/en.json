@@ -142,7 +142,7 @@
   "groove_note": "Groove {width} wide × {depth} deep, {offset} from edge",
   "groove_both_faces": ", both faces",
   "groove_far_face": ", far face",
-  "table_project": "Consola entrada",
+  "thickness_mark": "t = {value}",
   "table_qty": "QTY",
   "table_thickness": "THICKNESS",
   "table_blank": "BLANK",

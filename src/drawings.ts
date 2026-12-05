@@ -932,13 +932,13 @@ export function sheetSvg(sheet: Sheet, index: number, total: number): string {
 
   // ISO 129-1 thickness indicator for a flat part shown in one view, written inside the contour where it is free;
   // a groove section dimensions the thickness instead.
-  const thickness = `t = ${fmt(sheet.thickness)}`;
+  const thickness = m.thickness_mark({ value: fmt(sheet.thickness) });
   const [mx, my] = [X(W / 2), Y(H / 2)];
   const grid = Array.from({ length: Math.ceil(pieceW / 2) + 1 }, (_, i) => X(0) + i * 2)
     .flatMap(x => Array.from({ length: Math.ceil(pieceH / 2) + 1 }, (_, j) => [x, Y(0) - j * 2]))
     .sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my));
   const free = grid.map(([x, y]) => textBox(x, y, thickness, TEXT, 'middle')).find(b =>
-    !hits([b[0] - 1.5, b[1] - 1.5, b[2] + 1.5, b[3] + 1.5])
+    !hits([b[0] - 5, b[1] - 5, b[2] + 5, b[3] + 5])
     && [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].every(([x, y]) => inside(sheet.outline, [(x - left) * scale, (top + pieceH - y) * scale])));
   if (free && !sections.length) text((free[0] + free[2]) / 2, free[3] - TEXT * 0.22, thickness);
 
@@ -977,11 +977,10 @@ export function sheetSvg(sheet: Sheet, index: number, total: number): string {
   const blockLine = (x1: number, y1: number, x2: number, y2: number, width = NARROW) => block.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${width}"/>`);
   block.push(`<rect x="${tx}" y="${ty}" width="${PAGE.tableW}" height="${PAGE.tableH}" fill="none" stroke-width="${WIDE}"/>`);
   blockLine(tx, ty + 10, tx + PAGE.tableW, ty + 10);
-  // Long titles shrink to stay clear of the project name; bold is about 8 % wider than textWidth's regular.
-  const titleRoom = PAGE.tableW - 20 - Math.max(textWidth(m.table_project(), 2.5), textWidth(m.table_units(), 2.5)) - 5;
+  // Long titles shrink to stay clear of the units note; bold is about 8 % wider than textWidth's regular.
+  const titleRoom = PAGE.tableW - 20 - textWidth(m.table_units(), 2.5) - 5;
   blockText(tx + 2.5, ty + 7.5, sheet.title, Math.min(7, 7 * titleRoom / (1.08 * textWidth(sheet.title, 7))), ' font-weight="bold"');
-  blockText(tx + PAGE.tableW - 20, ty + 4.3, m.table_project(), 2.5, ' text-anchor="end"');
-  blockText(tx + PAGE.tableW - 20, ty + 8, m.table_units(), 2.5, ' text-anchor="end"');
+  blockText(tx + PAGE.tableW - 20, ty + 6, m.table_units(), 2.5, ' text-anchor="end"');
   // ISO 5456-2 first-angle symbol: a truncated cone and its left-hand view, placed on the right.
   const [sx, sy] = [tx + PAGE.tableW - 17, ty + 5];
   block.push(`<path d="M${sx},${sy - 1.5} L${sx + 6},${sy - 3} L${sx + 6},${sy + 3} L${sx},${sy + 1.5} Z" fill="none" stroke-width="0.35"/>`);

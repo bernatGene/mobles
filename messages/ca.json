@@ -142,7 +142,7 @@
   "groove_note": "Ranura de {width} d'ample × {depth} de fondària, a {offset} de la vora",
   "groove_both_faces": ", a les dues cares",
   "groove_far_face": ", cara oposada",
-  "table_project": "Consola entrada",
+  "thickness_mark": "gruix = {value}",
   "table_qty": "QUANT.",
   "table_thickness": "GRUIX",
   "table_blank": "EN BRUT",
