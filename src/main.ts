@@ -177,9 +177,9 @@ function showDimensions(entry: Entry | undefined) {
     dimensions3d.add(object);
   };
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  dimension(v(min.x, min.y, max.z), v(max.x, min.y, max.z), v(0, -1, 0), size.x);
-  dimension(v(min.x, min.y, max.z), v(min.x, max.y, max.z), v(-1, 0, 0), size.y);
-  dimension(v(min.x, min.y, min.z), v(min.x, min.y, max.z), v(0, -1, 0), size.z);
+  dimension(v(min.x, min.y, max.z), v(max.x, min.y, max.z), v(0, -1, 1).normalize(), size.x);
+  dimension(v(min.x, min.y, max.z), v(min.x, max.y, max.z), v(-1, 0, 1).normalize(), size.y);
+  dimension(v(min.x, min.y, min.z), v(min.x, min.y, max.z), v(-1, -1, 0).normalize(), size.z);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: '#1f2a24', depthTest: false, transparent: true }));
