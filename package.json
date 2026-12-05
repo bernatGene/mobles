@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy localStorage preferredLanguage baseLocale --emit-ts-declarations --silent",
+    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy custom-path localStorage preferredLanguage baseLocale --emit-ts-declarations --silent",
     "predev": "npm run i18n",
     "dev": "vite --host 127.0.0.1",
     "prebuild": "npm run i18n",

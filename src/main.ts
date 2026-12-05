@@ -1,3 +1,4 @@
+import './locale';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import Module from 'manifold-3d';

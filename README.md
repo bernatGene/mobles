@@ -27,8 +27,10 @@ remains the source of truth.
 
 English (base) and Catalan, via [Paraglide](https://paraglidejs.com). Strings live in
 `messages/{en,ca}.json`; `npm run i18n` compiles them to `src/paraglide/` (generated,
-git-ignored; dev, build and test run it first). The header switch stores the choice in
-local storage; otherwise the browser language decides. Drawings and PDFs follow the
+git-ignored; dev, build and test run it first). A `/ca/` or `/en/` path segment picks the
+locale (the build emits `dist/{en,ca}/index.html`); the header switch moves to that path and
+stores the choice in local storage, which the bare root URL uses, falling back to the
+browser language. Drawings and PDFs follow the
 same locale, including decimal commas in Catalan.
 
 ## Drawings
