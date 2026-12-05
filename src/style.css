@@ -46,6 +46,8 @@ input[type=search] { width: 100%; background: #162019; border: 1px solid #3c4b40
 .part-row small { color: #8fa28f; font-family: 'IBM Plex Mono', monospace; font-size: 8px; }
 #viewport { min-width: 0; position: relative; overflow: hidden; }
 canvas { display: block; touch-action: none; }
+.label-layer { position: absolute; inset: 0; pointer-events: none; }
+.dimension-label { padding: 1px 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.85); color: #1f2a24; font-family: 'IBM Plex Mono', monospace; font-size: 11px; white-space: nowrap; }
 .viewport-caption { position: absolute; left: 24px; right: 24px; top: 24px; display: flex; justify-content: space-between; gap: 15px; color: #586a5b; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1px; pointer-events: none; }
 #size-caption { letter-spacing: 0; text-align: right; }
 .viewport-footer { position: absolute; bottom: 18px; left: 24px; right: 24px; display: flex; justify-content: space-between; color: #617263; font-size: 9px; pointer-events: none; gap: 15px; }

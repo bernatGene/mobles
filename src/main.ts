@@ -1,6 +1,7 @@
 import './locale';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import Module from 'manifold-3d';
 import wasmUrl from 'manifold-3d/manifold.wasm?url';
 import { categories, defaults, dimensions, makeParts, parameterLabels, validate, type Category, type Params, type Part } from './model';
@@ -107,6 +108,10 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.2;
 renderer.domElement.setAttribute('aria-label', m.canvas_label());
 viewport.prepend(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(viewport.clientWidth, viewport.clientHeight);
+labelRenderer.domElement.className = 'label-layer';
+renderer.domElement.after(labelRenderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.minDistance = 10;
@@ -134,6 +139,54 @@ ground.receiveShadow = true;
 scene.add(ground);
 const guides = new THREE.Group();
 scene.add(guides);
+const dimensions3d = new THREE.Group();
+dimensions3d.renderOrder = 10;
+
+function clearDimensions() {
+  dimensions3d.removeFromParent();
+  for (const child of [...dimensions3d.children]) {
+    dimensions3d.remove(child);
+    if (child instanceof THREE.LineSegments) { child.geometry.dispose(); (child.material as THREE.Material).dispose(); }
+    if (child instanceof CSS2DObject) child.element.remove();
+  }
+}
+
+function showDimensions(entry: Entry | undefined) {
+  clearDimensions();
+  if (!entry) return;
+  const { min, max } = entry.mesh.geometry.boundingBox!;
+  const size = max.clone().sub(min);
+  const gap = Math.max(25, Math.max(size.x, size.y, size.z) * 0.06);
+  const tick = gap * 0.25;
+  const vertices: number[] = [];
+  const push = (a: THREE.Vector3, b: THREE.Vector3) => vertices.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  const dimension = (a: THREE.Vector3, b: THREE.Vector3, normal: THREE.Vector3, value: number) => {
+    const offset = normal.clone().multiplyScalar(gap);
+    const pa = a.clone().add(offset), pb = b.clone().add(offset);
+    push(a, pa.clone().addScaledVector(normal, tick));
+    push(b, pb.clone().addScaledVector(normal, tick));
+    push(pa, pb);
+    const along = b.clone().sub(a).normalize();
+    const slash = along.clone().add(normal).normalize().multiplyScalar(tick);
+    for (const p of [pa, pb]) push(p.clone().sub(slash), p.clone().add(slash));
+    const label = document.createElement('div');
+    label.className = 'dimension-label';
+    label.textContent = format(value);
+    const object = new CSS2DObject(label);
+    object.position.copy(pa).add(pb).multiplyScalar(0.5);
+    dimensions3d.add(object);
+  };
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  dimension(v(min.x, min.y, max.z), v(max.x, min.y, max.z), v(0, -1, 1).normalize(), size.x);
+  dimension(v(min.x, min.y, max.z), v(min.x, max.y, max.z), v(-1, 0, 1).normalize(), size.y);
+  dimension(v(min.x, min.y, min.z), v(min.x, min.y, max.z), v(-1, -1, 0).normalize(), size.z);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: '#1f2a24', depthTest: false, transparent: true }));
+  lines.renderOrder = 10;
+  dimensions3d.add(lines);
+  entry.root.add(dimensions3d);
+}
 
 function toast(text: string) {
   $('#toast').textContent = text;
@@ -323,10 +376,11 @@ function updateVisibility() {
     material.opacity = joinery ? 0.18 : ghosted ? 0.3 : 1;
     material.depthWrite = !ghosted;
     entry.mesh.castShadow = entry.mesh.receiveShadow = !ghosted;
-    entry.mesh.material.emissive.set(active ? '#4e3419' : '#000000');
-    entry.mesh.material.emissiveIntensity = active ? 0.25 : 0;
+    entry.mesh.material.emissive.set(active ? colors[entry.part.material] : '#000000');
+    entry.mesh.material.emissiveIntensity = active ? 0.35 : 0;
     entry.edges.visible = $('#edges').matches(':checked') && (!ghost || !selected || active);
   }
+  showDimensions(entries.find(e => e.part.id === selected));
   $('#visible-count').textContent = m.visible_count({ count, total: entries.length });
   $('#isolate').classList.toggle('active', isolated);
   updateHardware();
@@ -415,6 +469,7 @@ new ResizeObserver(() => {
   const width = viewport.clientWidth, height = viewport.clientHeight;
   if (!width || !height) return;
   renderer.setSize(width, height);
+  labelRenderer.setSize(width, height);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
 }).observe(viewport);
@@ -547,4 +602,4 @@ try {
   $('#loading').textContent = m.build_failed({ error: String(error) });
   throw error;
 }
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera); });
